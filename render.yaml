@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: flatmate-finder
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: uv sync --frozen --no-dev
+    # Migrations run here because the free plan has no separate pre-deploy step.
+    startCommand: >-
+      uv run --no-dev alembic upgrade head &&
+      uv run --no-dev python -m scripts.seed_locations &&
+      uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
