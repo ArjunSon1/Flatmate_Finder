@@ -1,9 +1,9 @@
 """Adds the launch cities and localities. Safe to run again: it only adds what is missing."""
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_engine
+from app.locations.repository import find_city_by_name
 from app.models import City, Locality
 
 LOCATIONS = {
@@ -30,14 +30,23 @@ LOCATIONS = {
 
 
 def seed_locations(session: Session) -> None:
-    for city_name, localities in LOCATIONS.items():
-        city = session.scalar(select(City).where(City.name == city_name))
-        if city is None:
-            city = City(name=city_name)
-            session.add(city)
-        existing = {locality.name for locality in city.localities}
-        city.localities.extend(Locality(name=name) for name in localities if name not in existing)
+    for city_name, locality_names in LOCATIONS.items():
+        city = _find_or_create_city(session, city_name)
+        _add_missing_localities(city, locality_names)
     session.commit()
+
+
+def _find_or_create_city(session: Session, name: str) -> City:
+    city = find_city_by_name(session, name)
+    if city is None:
+        city = City(name=name)
+        session.add(city)
+    return city
+
+
+def _add_missing_localities(city: City, names: list[str]) -> None:
+    existing_names = {locality.name for locality in city.localities}
+    city.localities.extend(Locality(name=name) for name in names if name not in existing_names)
 
 
 if __name__ == "__main__":

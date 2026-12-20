@@ -26,11 +26,10 @@ Open http://localhost:8000.
 
 ## Checks
 
+One command runs formatting, lint, types and tests. CI runs the same one.
+
 ```
-uv run ruff format --check .
-uv run ruff check .
-uv run mypy
-uv run pytest
+uv run python -m scripts.check
 ```
 
 Tests drop and recreate a separate database called `flatmate_test`. Your local data is safe.
@@ -39,3 +38,7 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 
 `render.yaml` describes the Render service. Set `DATABASE_URL` in Render's dashboard, never in
 this repo. Migrations run each time the service starts.
+
+## Code style
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
