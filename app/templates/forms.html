@@ -1,0 +1,18 @@
+{% macro csrf_field(token) %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endmacro %}
+
+{% macro problem(id, message) %}
+{% if message %}<p class="problem" id="{{ id }}">{{ message }}</p>{% endif %}
+{% endmacro %}
+
+{# Extra attributes such as type and autocomplete go straight to the input. #}
+{% macro text_field(name, label, message="", hint="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  <input id="{{ name }}" name="{{ name }}" required
+         {%- if message %} aria-invalid="true"{% endif %}
+         {%- if hint or message %} aria-describedby="{% if hint %}{{ name }}-hint{% endif %}{% if message %} {{ name }}-problem{% endif %}"{% endif %}
+         {{- kwargs | xmlattr }}>
+  {{ problem(name ~ "-problem", message) }}
+</div>
+{% endmacro %}

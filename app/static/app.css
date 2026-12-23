@@ -5,6 +5,7 @@
   --surface: #ffffff;
   --page: #f4f7f6;
   --accent: #0b6b5d;
+  --problem: #a3261b;
 }
 * { box-sizing: border-box; }
 body {
@@ -24,3 +25,17 @@ a { color: var(--accent); }
 .chips li { padding: 0.25rem 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
 .skip-link { position: absolute; left: -999px; }
 .skip-link:focus { left: 1rem; top: 0.5rem; background: var(--surface); padding: 0.5rem; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.site-header nav { display: flex; gap: 1rem; }
+.card { padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; }
+.card h1 { margin-top: 0; }
+.narrow { max-width: 28rem; margin: 0 auto; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-weight: 600; }
+.field input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--muted); border-radius: 0.5rem; }
+.field input[aria-invalid] { border-color: var(--problem); }
+.hint { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.problem { margin: 0.25rem 0; color: var(--problem); font-weight: 600; }
+button { min-height: 2.75rem; padding: 0.5rem 1.25rem; font: inherit; font-weight: 600; color: var(--surface); background: var(--accent); border: 1px solid var(--accent); border-radius: 0.5rem; cursor: pointer; }
+button.secondary { margin-top: 1rem; color: var(--accent); background: var(--surface); }
+button.link-button { min-height: 0; padding: 0; font-weight: 400; color: var(--accent); background: none; border: 0; text-decoration: underline; }

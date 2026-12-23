@@ -34,10 +34,21 @@ uv run python -m scripts.check
 
 Tests drop and recreate a separate database called `flatmate_test`. Your local data is safe.
 
+## Sign up locally
+
+The invite code is `local-invite`. The email code is printed in the terminal that runs the app.
+
 ## Deploy
 
-`render.yaml` describes the Render service. Set `DATABASE_URL` in Render's dashboard, never in
-this repo. Migrations run each time the service starts.
+`render.yaml` describes the Render service. Migrations run each time the service starts.
+Enter these in Render's dashboard, never in this repo:
+
+| Setting | Value |
+|---|---|
+| `DATABASE_URL` | The Neon connection string |
+| `SECRET_KEY` | Render generates it. If it is missing, use at least 32 random characters |
+| `INVITE_CODE` | At least 8 characters. Change it any time to stop new signups with the old one |
+| `EMAIL_PROVIDER` and the email keys | See [docs/email-setup.md](docs/email-setup.md). Use `disabled` until email is ready |
 
 ## Code style
 

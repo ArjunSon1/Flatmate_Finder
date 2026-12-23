@@ -7,6 +7,11 @@ import pytest
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://flatmate:flatmate@localhost:5432/flatmate_test"
 )
+# Tests run with production settings, so they check the cookies that real users get.
+os.environ["ENVIRONMENT"] = "production"
+os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough"
+os.environ["INVITE_CODE"] = "test-invite"
+os.environ["EMAIL_PROVIDER"] = "disabled"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -15,7 +20,9 @@ from sqlalchemy import URL, create_engine, text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.database import get_engine, get_session  # noqa: E402
+from app.integrations.email import get_email_sender  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.helpers import FakeEmailSender, Visitor  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -58,8 +65,20 @@ def session() -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
+def emails() -> FakeEmailSender:
+    return FakeEmailSender()
+
+
+@pytest.fixture
+def client(session: Session, emails: FakeEmailSender) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
-    with TestClient(app) as test_client:
+    app.dependency_overrides[get_email_sender] = lambda: emails
+    # HTTPS, because browsers and this client send secure cookies only over HTTPS.
+    with TestClient(app, base_url="https://testserver") as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def visitor(client: TestClient) -> Visitor:
+    return Visitor(client)

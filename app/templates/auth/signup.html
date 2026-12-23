@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, text_field %}
+{% block title %}Sign up · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Sign up</h1>
+  <form method="post" action="/signup">
+    {{ csrf_field(csrf_token) }}
+    {{ text_field("full_name", "Full name", messages.full_name, value=fields.full_name, autocomplete="name", maxlength=100) }}
+    {{ text_field("email", "Email", messages.email, "We send a code to this address.", value=fields.email, type="email", autocomplete="email") }}
+    {{ text_field("phone", "Mobile number", messages.phone, "10 digits. Shared only after a request is accepted.", value=fields.phone, type="tel", autocomplete="tel") }}
+    {{ text_field("password", "Password", messages.password, "At least 10 characters.", type="password", autocomplete="new-password", minlength=10, maxlength=128) }}
+    {{ text_field("invite_code", "Invite code", messages.invite_code, value=fields.invite_code, autocomplete="off") }}
+    <button>Create account</button>
+  </form>
+  <p>Already have an account? <a href="/login">Log in</a></p>
+</section>
+{% endblock %}

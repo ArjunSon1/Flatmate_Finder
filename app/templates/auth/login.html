@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, problem, text_field %}
+{% block title %}Log in · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Log in</h1>
+  <form method="post" action="/login">
+    {{ csrf_field(csrf_token) }}
+    {{ problem("form-problem", messages.form) }}
+    {{ text_field("email", "Email", messages.email, value=fields.email, type="email", autocomplete="email") }}
+    {{ text_field("password", "Password", messages.password, type="password", autocomplete="current-password") }}
+    <button>Log in</button>
+  </form>
+  <p>New here? <a href="/signup">Sign up</a></p>
+</section>
+{% endblock %}
