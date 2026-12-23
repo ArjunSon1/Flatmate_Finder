@@ -1,0 +1,59 @@
+[project]
+name = "flatmate-finder"
+version = "0.1.0"
+description = "Find verified flatmates and rooms in Jaipur and Delhi"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.168.3",
+    "jinja2>=3.1.6",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# C90, PLR and FBT catch long or complex functions, long argument lists and flag arguments.
+# ERA catches commented-out code. N checks names.
+select = ["E", "F", "I", "UP", "B", "S", "SIM", "C90", "ERA", "FBT", "N", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 6
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-statements = 25
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "fastapi.File"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"scripts/check.py" = ["S603"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

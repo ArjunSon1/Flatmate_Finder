@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Find a room, and people you can live with</h1>
+<p>Compare rooms by rent, locality and lifestyle. Phone numbers and exact addresses stay hidden until a request is accepted.</p>
+{% if cities %}
+<h2>Available in</h2>
+<ul class="chips">
+  {% for city in cities %}<li>{{ city.name }}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
