@@ -16,3 +16,20 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: INVITE_CODE
+        sync: false
+      # disabled, gmail or brevo. See docs/email-setup.md
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
