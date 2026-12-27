@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import HTMLResponse
 
-from app.core.database import DbSession
+from app.core.database import DbSession, RecordId
 from app.core.forms import TextFields
 from app.core.templating import redirect_to, templates
 from app.profiles.dependencies import CurrentMember
@@ -19,7 +19,7 @@ router = APIRouter(default_response_class=HTMLResponse)
 
 @router.get("/rooms/{listing_id}")
 def show_room(
-    listing_id: int,
+    listing_id: RecordId,
     request: Request,
     session: DbSession,
     member: CurrentMember,
@@ -35,7 +35,7 @@ def show_room(
 
 @router.post("/rooms/{listing_id}/request")
 def send_request(
-    listing_id: int, request: Request, requests: InterestRequestsDep, fields: TextFields
+    listing_id: RecordId, request: Request, requests: InterestRequestsDep, fields: TextFields
 ) -> Response:
     try:
         requests.send(listing_id, fields.get("message", ""))
@@ -51,7 +51,7 @@ def show_requests(request: Request, requests: InterestRequestsDep) -> Response:
 
 
 @router.post("/requests/{request_id}/accept")
-def accept(request_id: int, request: Request, requests: InterestRequestsDep) -> Response:
+def accept(request_id: RecordId, request: Request, requests: InterestRequestsDep) -> Response:
     try:
         requests.accept(request_id)
     except RequestRuleBroken as error:
@@ -60,7 +60,7 @@ def accept(request_id: int, request: Request, requests: InterestRequestsDep) -> 
 
 
 @router.post("/requests/{request_id}/decline")
-def decline(request_id: int, request: Request, requests: InterestRequestsDep) -> Response:
+def decline(request_id: RecordId, request: Request, requests: InterestRequestsDep) -> Response:
     try:
         requests.decline(request_id)
     except RequestRuleBroken as error:
@@ -69,7 +69,7 @@ def decline(request_id: int, request: Request, requests: InterestRequestsDep) ->
 
 
 @router.post("/requests/{request_id}/withdraw")
-def withdraw(request_id: int, request: Request, requests: InterestRequestsDep) -> Response:
+def withdraw(request_id: RecordId, request: Request, requests: InterestRequestsDep) -> Response:
     try:
         requests.withdraw(request_id)
     except RequestRuleBroken as error:

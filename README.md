@@ -2,7 +2,7 @@
 
 A web app for finding rooms and compatible flatmates in Jaipur and Delhi.
 
-Python 3.12, FastAPI, PostgreSQL, SQLAlchemy, Jinja2 and HTMX.
+Python 3.12, FastAPI, PostgreSQL, SQLAlchemy and Jinja2.
 
 ## Run it locally
 
@@ -24,12 +24,35 @@ uv run uvicorn app.main:app --reload
 
 Open http://localhost:8000.
 
+### Without Docker (Mac)
+
+Use PostgreSQL from Homebrew instead of the `docker compose` line:
+
+```
+brew install postgresql@17
+brew services start postgresql@17
+psql -d postgres -c "create role flatmate login createdb password 'flatmate'"
+psql -d postgres -c "create database flatmate owner flatmate"
+```
+
+### Demo data
+
+`uv run python -m scripts.seed_demo` adds six invented people and five rooms, and prints a login.
+It refuses to run on the live site.
+
 ## Checks
 
 One command runs formatting, lint, types and tests. CI runs the same one.
 
 ```
 uv run python -m scripts.check
+```
+
+Three journeys run in a real browser:
+
+```
+uv run playwright install chromium-headless-shell
+uv run pytest -m browser
 ```
 
 Tests drop and recreate a separate database called `flatmate_test`. Your local data is safe.
@@ -53,6 +76,19 @@ Enter these in Render's dashboard, never in this repo:
 | `IMAGE_STORE`, `ID_STORE` and their keys | See [docs/storage-setup.md](docs/storage-setup.md) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin account at the next start. At least 10 characters. Remove the password afterwards |
 | `EMAIL_PROVIDER` and the email keys | See [docs/email-setup.md](docs/email-setup.md). Use `disabled` until email is ready |
+
+### Change the invite code
+
+Change `INVITE_CODE` on the service's Environment page in Render and save. The service restarts,
+and the old code stops working. Existing members are not affected.
+
+### Good to know
+
+- The free plans sleep. The first visit after a break takes about a minute, so open the site two
+  minutes before a demo.
+- Render does not ask for settings that were added to `render.yaml` later. Add those by hand.
+- To shut off an account, run this in Neon's SQL editor:
+  `UPDATE users SET is_active = false WHERE email = 'name@example.com';`
 
 ## Code style
 

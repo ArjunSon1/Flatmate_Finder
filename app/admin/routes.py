@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse
 
 from app.admin.dependencies import AdminUser
-from app.core.database import DbSession
+from app.core.database import DbSession, RecordId
 from app.core.forms import FormError, TextFields, validate_form
 from app.core.templating import redirect_to, templates
 from app.integrations.id_store import IdStoreError
@@ -30,7 +30,7 @@ def show_queue(
 
 
 @router.get("/{verification_id}/file")
-def show_id_file(verification_id: int, review: IdReviewDep) -> Response:
+def show_id_file(verification_id: RecordId, review: IdReviewDep) -> Response:
     """Sends the file through the app, so no link exists that works without an admin login."""
     try:
         content = review.read_file(verification_id)
@@ -40,7 +40,7 @@ def show_id_file(verification_id: int, review: IdReviewDep) -> Response:
 
 
 @router.post("/{verification_id}/approve")
-def approve(verification_id: int, review: IdReviewDep) -> Response:
+def approve(verification_id: RecordId, review: IdReviewDep) -> Response:
     # A double click, or another admin was faster. The queue shows the result.
     with suppress(AlreadyDecided):
         review.approve(verification_id)
@@ -48,7 +48,7 @@ def approve(verification_id: int, review: IdReviewDep) -> Response:
 
 
 @router.post("/{verification_id}/reject")
-def reject(verification_id: int, review: IdReviewDep, fields: TextFields) -> Response:
+def reject(verification_id: RecordId, review: IdReviewDep, fields: TextFields) -> Response:
     try:
         form = validate_form(RejectionForm, fields)
     except FormError:
@@ -59,7 +59,7 @@ def reject(verification_id: int, review: IdReviewDep, fields: TextFields) -> Res
 
 
 @router.post("/{verification_id}/delete-file")
-def retry_file_deletion(verification_id: int, review: IdReviewDep) -> Response:
+def retry_file_deletion(verification_id: RecordId, review: IdReviewDep) -> Response:
     try:
         review.retry_file_deletion(verification_id)
     except IdStoreError as error:

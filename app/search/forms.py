@@ -3,6 +3,7 @@ from typing import Annotated
 
 from pydantic import BeforeValidator, Field, ValidationInfo, field_validator
 
+from app.core.database import RecordId
 from app.core.forms import TrimmedForm
 from app.listings.models import Amenity, FlatType, Furnishing, RoomType
 from app.profiles.forms import Rupees
@@ -19,8 +20,8 @@ def _blank_to_none(value: object) -> object:
 
 
 class SearchForm(TrimmedForm):
-    city_id: int
-    locality_ids: list[int]
+    city_id: RecordId
+    locality_ids: list[RecordId]
     budget_min: Rupees
     budget_max: Rupees
     room_type: Annotated[RoomType | None, BeforeValidator(_blank_to_none)]

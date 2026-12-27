@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.core.database import DbSession
+from app.core.database import DbSession, RecordId
 from app.core.error_pages import NotFound
 from app.core.templating import templates
 from app.profiles.dependencies import CurrentMember, Member
@@ -15,7 +15,7 @@ router = APIRouter(default_response_class=HTMLResponse)
 
 @router.get("/members/{user_id}")
 def show_member(
-    user_id: int, request: Request, session: DbSession, viewer: CurrentMember
+    user_id: RecordId, request: Request, session: DbSession, viewer: CurrentMember
 ) -> Response:
     profile = session.get(Profile, user_id)
     if profile is None or not _can_see(session, viewer, user_id):
