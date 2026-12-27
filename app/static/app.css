@@ -59,3 +59,16 @@ fieldset.field legend { padding: 0; font-weight: 600; }
 .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
 .compare figure { margin: 0; }
 .compare img { max-width: 100%; max-height: 24rem; }
+.site-header nav { flex-wrap: wrap; align-items: center; }
+.button { display: inline-block; padding: 0.625rem 1.25rem; font-weight: 600; color: var(--surface); background: var(--accent); border-radius: 0.5rem; text-decoration: none; }
+.steps { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.steps [aria-current] { font-weight: 700; color: var(--ink); text-decoration: none; }
+.photo-grid, .people { padding: 0; list-style: none; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; }
+.photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
+.people li { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.listing-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.listing-row > img { width: 12rem; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
+.listing-row > div { flex: 1 1 16rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.25rem; }
+summary { color: var(--accent); cursor: pointer; }

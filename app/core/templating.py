@@ -5,7 +5,7 @@ from fastapi import Request, Response, status
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from app.core.labels import label
+from app.core.labels import label, rupees
 from app.core.paths import TEMPLATES_DIR
 
 
@@ -18,6 +18,7 @@ def _values_for_every_page(request: Request) -> dict[str, Any]:
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR, context_processors=[_values_for_every_page])
 templates.env.filters["label"] = label
+templates.env.filters["rupees"] = rupees
 
 
 def render_invalid_form(

@@ -1,0 +1,8 @@
+{% macro steps(listing, current) %}
+<nav class="steps" aria-label="Listing steps">
+  {% for name, text in [("edit", "1. Details"), ("photos", "2. Photos"), ("residents", "3. Residents")] %}
+  {% if listing %}<a href="/my-listings/{{ listing.id }}/{{ name }}"{% if name == current %} aria-current="step"{% endif %}>{{ text }}</a>
+  {% else %}<span{% if name == current %} aria-current="step"{% endif %}>{{ text }}</span>{% endif %}
+  {% endfor %}
+</nav>
+{% endmacro %}
