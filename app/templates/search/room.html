@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "forms.html" import id_badge %}
+{% from "forms.html" import csrf_field, id_badge, textarea_field %}
 {% set listing = scored.listing %}
 {% set lister = scored.room.lister_profile %}
 {% block title %}{{ listing.title }} · Flatmate Finder{% endblock %}
@@ -25,6 +25,18 @@
     </dl>
     <h3>House rules</h3>
     <p class="keep-lines">{{ listing.house_rules }}</p>
+  </section>
+  <section class="card">
+    <h2>Interested?</h2>
+    {% if reason_against_request %}
+    <p>{{ reason_against_request }} <a href="/requests">See your requests</a></p>
+    {% else %}
+    <form method="post" action="/rooms/{{ listing.id }}/request">
+      {{ csrf_field(csrf_token) }}
+      {{ textarea_field("message", "Message (optional)", "", "", "Say a little about yourself. You both see phone numbers only after the lister accepts.", max_message_length, required=false) }}
+      <button>Send interest</button>
+    </form>
+    {% endif %}
   </section>
   <section class="card">
     <h2>Why {{ scored.match.percent }}%?</h2>

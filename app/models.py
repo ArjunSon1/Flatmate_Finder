@@ -8,6 +8,7 @@ from app.locations.models import City, Locality
 from app.matching.models import FactorWeight
 from app.notifications.models import NotificationLog
 from app.profiles.models import LifestylePreferences, Profile
+from app.requests.models import InterestRequest
 from app.verification.models import IdVerification
 
 __all__ = [
@@ -15,6 +16,7 @@ __all__ = [
     "City",
     "FactorWeight",
     "IdVerification",
+    "InterestRequest",
     "LifestylePreferences",
     "Listing",
     "ListingPhoto",

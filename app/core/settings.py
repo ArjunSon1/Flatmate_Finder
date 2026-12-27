@@ -1,7 +1,7 @@
 from enum import StrEnum
 from functools import lru_cache
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     invite_code: SecretStr = Field(min_length=8)
     # Production is the default, so forgetting this setting can never weaken cookies.
     environment: Environment = Environment.PRODUCTION
+
+    # For links in emails. Render sets the second name by itself.
+    site_url: str = Field(
+        "http://localhost:8000", validation_alias=AliasChoices("SITE_URL", "RENDER_EXTERNAL_URL")
+    )
 
     email_provider: EmailProvider = EmailProvider.DISABLED
     email_from: str = ""
