@@ -1,0 +1,50 @@
+from datetime import datetime
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.auth.models import LoginSession, OtpChannel, OtpCode, User
+
+
+def find_user_by_email(session: Session, email: str) -> User | None:
+    return session.scalar(select(User).where(User.email == email))
+
+
+def lock_user(session: Session, user: User) -> None:
+    """Makes other requests that lock the same user wait until this one commits."""
+    session.execute(select(User.id).where(User.id == user.id).with_for_update())
+
+
+def find_user_by_live_login(session: Session, token_hash: str, now: datetime) -> User | None:
+    return session.scalar(
+        select(User)
+        .join(LoginSession, LoginSession.user_id == User.id)
+        .where(
+            LoginSession.token_hash == token_hash,
+            LoginSession.expires_at > now,
+            User.is_active,
+        )
+    )
+
+
+def delete_login(session: Session, token_hash: str) -> None:
+    session.execute(delete(LoginSession).where(LoginSession.token_hash == token_hash))
+
+
+def delete_expired_logins(session: Session, user: User, now: datetime) -> None:
+    session.execute(
+        delete(LoginSession).where(LoginSession.user_id == user.id, LoginSession.expires_at <= now)
+    )
+
+
+def find_otp_code(session: Session, user: User, channel: OtpChannel) -> OtpCode | None:
+    return session.scalar(
+        select(OtpCode)
+        .where(OtpCode.user_id == user.id, OtpCode.channel == channel)
+        .order_by(OtpCode.id.desc())
+        .limit(1)
+    )
+
+
+def delete_otp_codes(session: Session, user: User, channel: OtpChannel) -> None:
+    session.execute(delete(OtpCode).where(OtpCode.user_id == user.id, OtpCode.channel == channel))

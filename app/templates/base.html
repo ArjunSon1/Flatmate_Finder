@@ -1,3 +1,4 @@
+{% from "forms.html" import csrf_field %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -9,7 +10,18 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">Flatmate Finder</a>
+      <a class="brand" href="{{ '/home' if current_user else '/' }}">Flatmate Finder</a>
+      <nav aria-label="Account">
+        {% if current_user %}
+        <form method="post" action="/logout">
+          {{ csrf_field(csrf_token) }}
+          <button class="link-button">Log out</button>
+        </form>
+        {% else %}
+        <a href="/login">Log in</a>
+        <a href="/signup">Sign up</a>
+        {% endif %}
+      </nav>
     </header>
     <main id="main">{% block content %}{% endblock %}</main>
     <footer class="site-footer">Never pay before visiting the flat in person.</footer>

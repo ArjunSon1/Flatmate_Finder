@@ -1,9 +1,10 @@
 from collections.abc import Iterator
+from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import Engine, MetaData, create_engine
+from sqlalchemy import Engine, Enum, MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.core.settings import get_settings
@@ -19,6 +20,16 @@ class Base(DeclarativeBase):
             "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
             "pk": "pk_%(table_name)s",
         }
+    )
+
+
+def text_enum(enum_type: type[StrEnum]) -> Enum:
+    """Stores the enum's value as text. Adding a value later then needs no database type change."""
+    return Enum(
+        enum_type,
+        native_enum=False,
+        length=30,
+        values_callable=lambda members: [member.value for member in members],
     )
 
 

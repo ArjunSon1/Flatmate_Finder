@@ -1,6 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.helpers import PASSWORD, Visitor
+
 
 def test_pages_cannot_be_framed(client: TestClient) -> None:
     assert "frame-ancestors 'none'" in client.get("/").headers["content-security-policy"]
@@ -13,3 +15,31 @@ def test_browsers_must_not_guess_content_types(client: TestClient) -> None:
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
 def test_api_docs_are_not_public(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 404
+
+
+FORM_PATHS = ["/signup", "/login", "/logout", "/verify-email", "/verify-email/resend"]
+
+
+@pytest.mark.parametrize("path", FORM_PATHS)
+def test_form_without_csrf_token_is_rejected(visitor: Visitor, path: str) -> None:
+    assert visitor.client.post(path).status_code == 403
+
+
+def test_form_with_another_visitors_csrf_token_is_rejected(visitor: Visitor) -> None:
+    page = visitor.client.post("/login", data={"csrf_token": "someone-elses-token"})
+    assert page.status_code == 403
+    assert "This form has expired." in page.text
+
+
+def test_login_cookie_is_protected(visitor: Visitor) -> None:
+    visitor.sign_up()
+    response = visitor.submit("/login", email="asha@example.com", password=PASSWORD)
+    cookie = response.history[0].headers["set-cookie"]
+    for protection in ("__Host-session=", "HttpOnly", "Secure", "SameSite=lax", "Path=/"):
+        assert protection in cookie
+
+
+def test_unknown_page_shows_our_error_page(client: TestClient) -> None:
+    page = client.get("/no-such-page")
+    assert page.status_code == 404
+    assert "Go to the start page" in page.text

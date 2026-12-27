@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, problem, text_field %}
+{% block title %}Check your email · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Check your email</h1>
+  <p>Enter the 6-digit code for <strong>{{ current_user.email }}</strong>. If you cannot find the email, check your spam folder.</p>
+  <form method="post" action="/verify-email">
+    {{ csrf_field(csrf_token) }}
+    {{ text_field("code", "Code", messages.code, inputmode="numeric", autocomplete="one-time-code", maxlength=6) }}
+    <button>Verify email</button>
+  </form>
+  <form method="post" action="/verify-email/resend">
+    {{ csrf_field(csrf_token) }}
+    {{ problem("resend-problem", messages.resend) }}
+    <button class="secondary">Send a new code</button>
+  </form>
+</section>
+{% endblock %}
