@@ -17,7 +17,20 @@ def test_api_docs_are_not_public(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 404
 
 
-FORM_PATHS = ["/signup", "/login", "/logout", "/verify-email", "/verify-email/resend"]
+FORM_PATHS = [
+    "/signup",
+    "/login",
+    "/logout",
+    "/verify-email",
+    "/verify-email/resend",
+    "/change-password",
+    "/profile",
+    "/lifestyle",
+    "/verify-id",
+    "/admin/verifications/1/approve",
+    "/admin/verifications/1/reject",
+    "/admin/verifications/1/delete-file",
+]
 
 
 @pytest.mark.parametrize("path", FORM_PATHS)
@@ -43,3 +56,8 @@ def test_unknown_page_shows_our_error_page(client: TestClient) -> None:
     page = client.get("/no-such-page")
     assert page.status_code == 404
     assert "Go to the start page" in page.text
+
+
+def test_huge_upload_is_refused_before_it_is_read(visitor: Visitor) -> None:
+    page = visitor.submit("/login", image=b"x" * (10 * 1024 * 1024))
+    assert page.status_code == 413

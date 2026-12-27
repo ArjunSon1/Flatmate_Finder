@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, id_badge, image_field, select_field %}
+{% block title %}ID verification · Flatmate Finder{% endblock %}
+{% block content %}
+{% set status = current_user.verification_status %}
+<section class="card medium">
+  <h1>ID verification (optional)</h1>
+  <p>{{ id_badge(current_user) }}</p>
+  {% if status == "verified" %}
+  <p>Your ID is approved. We deleted the file and keep only the ID type and the date.</p>
+  {% elif status == "pending" %}
+  <p>An admin is checking your ID. We will email you the result. You can use the site in the meantime.</p>
+  {% else %}
+  {% if status == "rejected" %}<p class="problem">Your last ID was not approved: {{ verification.reason }}</p>{% endif %}
+  <p>You can list rooms and send requests without an ID. An approved ID only adds a badge.</p>
+  {% if is_upload_open %}
+  <p class="notice"><strong>Demo: do not upload a real ID.</strong> Use a sample image that is clearly marked SAMPLE.</p>
+  <form method="post" action="/verify-id" enctype="multipart/form-data">
+    {{ csrf_field(csrf_token) }}
+    {{ select_field("id_type", "ID type", id_types, "", messages.id_type) }}
+    {{ image_field("Photo of the sample ID", messages.image) }}
+    <button>Send for review</button>
+  </form>
+  {% else %}
+  <p>ID upload is switched off at the moment.</p>
+  {% endif %}
+  {% endif %}
+  <p><a href="/home">{{ "Back to home" if status in ("verified", "pending") else "Skip for now" }}</a></p>
+</section>
+{% endblock %}

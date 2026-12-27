@@ -5,14 +5,59 @@
 {% endmacro %}
 
 {# Extra attributes such as type and autocomplete go straight to the input. #}
-{% macro text_field(name, label, message="", hint="") %}
+{% macro text_field(name, label, message="", hint="", required=true) %}
 <div class="field">
   <label for="{{ name }}">{{ label }}</label>
   {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
-  <input id="{{ name }}" name="{{ name }}" required
+  <input id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}
          {%- if message %} aria-invalid="true"{% endif %}
          {%- if hint or message %} aria-describedby="{% if hint %}{{ name }}-hint{% endif %}{% if message %} {{ name }}-problem{% endif %}"{% endif %}
          {{- kwargs | xmlattr }}>
   {{ problem(name ~ "-problem", message) }}
 </div>
 {% endmacro %}
+
+{% macro textarea_field(name, label, value="", message="", hint="", maxlength=500, required=true) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  <textarea id="{{ name }}" name="{{ name }}" rows="4" maxlength="{{ maxlength }}"{% if required %} required{% endif %}{% if message %} aria-invalid="true"{% endif %}{% if hint or message %} aria-describedby="{% if hint %}{{ name }}-hint{% endif %}{% if message %} {{ name }}-problem{% endif %}"{% endif %}>{{ value or "" }}</textarea>
+  {{ problem(name ~ "-problem", message) }}
+</div>
+{% endmacro %}
+
+{# Options are enum members. #}
+{% macro select_field(name, label, options, selected="", message="", required=true, empty="Choose") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}{% if message %} aria-invalid="true" aria-describedby="{{ name }}-problem"{% endif %}>
+    <option value="">{{ empty }}</option>
+    {% for option in options %}<option value="{{ option.value }}"{% if option.value == selected %} selected{% endif %}>{{ option.value|label }}</option>
+    {% endfor %}
+  </select>
+  {{ problem(name ~ "-problem", message) }}
+</div>
+{% endmacro %}
+
+{% macro checkbox_group(name, legend, options, selected, message="") %}
+<fieldset class="field">
+  <legend>{{ legend }}</legend>
+  <div class="options">
+    {% for option in options %}
+    <label class="option"><input type="checkbox" name="{{ name }}" value="{{ option.value }}"{% if option.value in (selected or []) %} checked{% endif %}> {{ option.value|label }}</label>
+    {% endfor %}
+  </div>
+  {{ problem(name ~ "-problem", message) }}
+</fieldset>
+{% endmacro %}
+
+{% macro image_field(label, message="", hint="JPEG, PNG or WebP, up to 5 MB.", required=true) %}
+<div class="field">
+  <label for="image">{{ label }}</label>
+  <p class="hint" id="image-hint">{{ hint }}</p>
+  <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-hint{% if message %} image-problem{% endif %}"{% if required %} required{% endif %}{% if message %} aria-invalid="true"{% endif %}>
+  {{ problem("image-problem", message) }}
+</div>
+{% endmacro %}
+
+{% macro id_badge(user) %}<span class="badge{% if not user.is_id_verified %} badge-muted{% endif %}">{{ "ID verified" if user.is_id_verified else "ID not verified" }}</span>{% endmacro %}

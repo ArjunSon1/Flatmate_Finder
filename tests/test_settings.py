@@ -23,6 +23,10 @@ def test_database_url_always_uses_psycopg(scheme: str) -> None:
         ({"email_provider": "gmail"}, "GMAIL_REFRESH_TOKEN"),
         ({"email_provider": "brevo"}, "BREVO_API_KEY"),
         ({"email_provider": "console", "environment": "production"}, "only locally"),
+        ({"image_store": "local", "environment": "production"}, "only locally"),
+        ({"id_store": "local", "environment": "production"}, "only locally"),
+        ({"image_store": "cloudinary", "cloudinary_api_key": ""}, "CLOUDINARY_API_KEY"),
+        ({"id_store": "supabase", "supabase_url": ""}, "SUPABASE_URL"),
     ],
 )
 def test_unsafe_or_incomplete_settings_stop_the_app(changes: dict[str, str], problem: str) -> None:

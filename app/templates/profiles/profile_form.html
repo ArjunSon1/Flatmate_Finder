@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "forms.html" import checkbox_group, csrf_field, image_field, select_field, text_field, textarea_field %}
+{% block title %}Your profile · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card medium">
+  <h1>Your profile</h1>
+  <p>Other members see your profile. They see your phone number only after a request is accepted, and never your email.</p>
+  <form method="post" action="/profile" enctype="multipart/form-data">
+    {{ csrf_field(csrf_token) }}
+    {% if profile %}<img class="avatar" src="{{ profile.photo_key|image_url }}" alt="Your current photo">{% endif %}
+    {% if is_locked %}
+    <p class="notice">Your name, birth date, gender and photo cannot change while your ID is under review or approved.</p>
+    <dl class="facts">
+      <dt>Name</dt><dd>{{ current_user.full_name }}</dd>
+      <dt>Date of birth</dt><dd>{{ profile.date_of_birth }}</dd>
+      <dt>Gender</dt><dd>{{ profile.gender|label }}</dd>
+    </dl>
+    {% else %}
+    {{ text_field("full_name", "Full name", messages.full_name, value=fields.full_name, autocomplete="name", maxlength=100) }}
+    {{ text_field("date_of_birth", "Date of birth", messages.date_of_birth, "Only your age is shown. You must be 18 or older.", value=fields.date_of_birth, type="date", autocomplete="bday") }}
+    {{ select_field("gender", "Gender", options.Gender, fields.gender, messages.gender) }}
+    {{ image_field("New photo of your face (optional)" if profile else "Photo of your face", messages.image, required=not profile) }}
+    {% endif %}
+    {{ select_field("occupation", "Occupation", options.Occupation, fields.occupation, messages.occupation) }}
+    {{ text_field("workplace", "Company or college", messages.workplace, value=fields.workplace, maxlength=100) }}
+    {{ text_field("hometown", "Hometown", messages.hometown, value=fields.hometown, maxlength=80) }}
+    {{ checkbox_group("languages", "Languages you speak", options.Language, fields.languages, messages.languages) }}
+    {{ textarea_field("bio", "About you", fields.bio, messages.bio, "Up to 500 characters.") }}
+    <button>Save profile</button>
+  </form>
+</section>
+{% endblock %}

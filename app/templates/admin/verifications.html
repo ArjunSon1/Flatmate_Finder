@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, problem %}
+{% block title %}ID queue · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>IDs waiting for a decision</h1>
+{{ problem("reason-problem", "Enter a reason before you reject an ID." if is_reason_missing else "") }}
+{% for verification, profile in waiting %}
+<article class="card review">
+  <h2>{{ verification.user.full_name }}</h2>
+  <p>{{ profile.gender|label }}, born {{ profile.date_of_birth }}. {{ verification.id_type|label }}, sent {{ verification.submitted_at.strftime("%d %b %Y") }}.</p>
+  <div class="compare">
+    <figure><img src="{{ profile.photo_key|image_url }}" alt="Profile photo of {{ verification.user.full_name }}"><figcaption>Profile photo</figcaption></figure>
+    <figure><img src="/admin/verifications/{{ verification.id }}/file" alt="Uploaded ID of {{ verification.user.full_name }}"><figcaption>Uploaded ID</figcaption></figure>
+  </div>
+  <form method="post" action="/admin/verifications/{{ verification.id }}/approve">
+    {{ csrf_field(csrf_token) }}
+    <button>Approve</button>
+  </form>
+  <form method="post" action="/admin/verifications/{{ verification.id }}/reject">
+    {{ csrf_field(csrf_token) }}
+    <div class="field">
+      <label for="reason-{{ verification.id }}">Reason for rejecting (the member sees this)</label>
+      <input id="reason-{{ verification.id }}" name="reason" required maxlength="300">
+    </div>
+    <button class="secondary">Reject</button>
+  </form>
+</article>
+{% else %}
+<p>Nothing to review.</p>
+{% endfor %}
+{% if undeleted %}
+<h2>ID files that still have to be deleted</h2>
+{% for verification in undeleted %}
+<form class="card" method="post" action="/admin/verifications/{{ verification.id }}/delete-file">
+  {{ csrf_field(csrf_token) }}
+  <p>ID of {{ verification.user.full_name }}, decided {{ verification.decided_at.strftime("%d %b %Y") }}</p>
+  <button>Delete the file now</button>
+</form>
+{% endfor %}
+{% endif %}
+{% endblock %}

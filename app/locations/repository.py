@@ -12,3 +12,7 @@ def list_active_cities(session: Session) -> Sequence[City]:
 
 def find_city_by_name(session: Session, name: str) -> City | None:
     return session.scalar(select(City).where(City.name == name))
+
+
+def find_active_city(session: Session, city_id: int) -> City | None:
+    return session.scalar(select(City).where(City.id == city_id, City.is_active))

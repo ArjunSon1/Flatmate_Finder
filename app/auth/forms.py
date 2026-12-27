@@ -1,7 +1,8 @@
 import re
+from typing import Annotated
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import BaseModel, field_validator
+from pydantic import AfterValidator, BaseModel, field_validator
 
 INDIAN_MOBILE = re.compile(r"[6-9]\d{9}", re.ASCII)
 MAX_NAME_LENGTH = 100
@@ -13,22 +14,40 @@ def normalize_email(value: str) -> str:
     return value.strip().lower()
 
 
+def clean_full_name(value: str) -> str:
+    name = " ".join(value.split())
+    if not name:
+        raise ValueError("Enter your full name.")
+    if len(name) > MAX_NAME_LENGTH:
+        raise ValueError(f"Use at most {MAX_NAME_LENGTH} characters.")
+    return name
+
+
+def check_new_password(value: str) -> str:
+    if len(value) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
+    if len(value) > MAX_PASSWORD_LENGTH:
+        raise ValueError(f"Use at most {MAX_PASSWORD_LENGTH} characters.")
+    return value
+
+
+def check_existing_password(value: str) -> str:
+    if not value or len(value) > MAX_PASSWORD_LENGTH:
+        raise ValueError("Enter your password.")
+    return value
+
+
+FullName = Annotated[str, AfterValidator(clean_full_name)]
+NewPassword = Annotated[str, AfterValidator(check_new_password)]
+ExistingPassword = Annotated[str, AfterValidator(check_existing_password)]
+
+
 class SignupForm(BaseModel):
-    full_name: str
+    full_name: FullName
     email: str
     phone: str
-    password: str
+    password: NewPassword
     invite_code: str
-
-    @field_validator("full_name")
-    @classmethod
-    def check_name(cls, value: str) -> str:
-        name = " ".join(value.split())
-        if not name:
-            raise ValueError("Enter your full name.")
-        if len(name) > MAX_NAME_LENGTH:
-            raise ValueError(f"Use at most {MAX_NAME_LENGTH} characters.")
-        return name
 
     @field_validator("email")
     @classmethod
@@ -48,15 +67,6 @@ class SignupForm(BaseModel):
             raise ValueError("Enter a 10-digit Indian mobile number.")
         return phone
 
-    @field_validator("password")
-    @classmethod
-    def check_password(cls, value: str) -> str:
-        if len(value) < MIN_PASSWORD_LENGTH:
-            raise ValueError(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
-        if len(value) > MAX_PASSWORD_LENGTH:
-            raise ValueError(f"Use at most {MAX_PASSWORD_LENGTH} characters.")
-        return value
-
     @field_validator("invite_code")
     @classmethod
     def trim_invite_code(cls, value: str) -> str:
@@ -65,7 +75,7 @@ class SignupForm(BaseModel):
 
 class LoginForm(BaseModel):
     email: str
-    password: str
+    password: ExistingPassword
 
     @field_validator("email")
     @classmethod
@@ -75,9 +85,7 @@ class LoginForm(BaseModel):
             raise ValueError("Enter your email address.")
         return email
 
-    @field_validator("password")
-    @classmethod
-    def check_password(cls, value: str) -> str:
-        if not value or len(value) > MAX_PASSWORD_LENGTH:
-            raise ValueError("Enter your password.")
-        return value
+
+class ChangePasswordForm(BaseModel):
+    current_password: ExistingPassword
+    new_password: NewPassword

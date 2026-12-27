@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import otp, repository
-from app.auth.forms import LoginForm, SignupForm
+from app.auth.forms import ChangePasswordForm, LoginForm, SignupForm
 from app.auth.models import OtpChannel, User
 from app.auth.passwords import (
     hash_password,
@@ -17,6 +17,7 @@ from app.core.settings import get_settings
 from app.core.tokens import is_same_secret
 
 LOGINS_PER_EMAIL = RateLimit("login", max_attempts=10, window=timedelta(minutes=15))
+PASSWORD_CHANGES = RateLimit("change_password", max_attempts=10, window=timedelta(minutes=15))
 
 
 class SignupRejected(Exception):
@@ -89,6 +90,16 @@ def check_login(session: Session, form: LoginForm) -> User:
     if not is_correct_password(user.password_hash, form.password) or not user.is_active:
         raise WrongLogin
     return user
+
+
+def change_password(session: Session, user: User, form: ChangePasswordForm) -> None:
+    """Ends every login, so a thief who knew the old password is logged out too."""
+    count_attempt(session, PASSWORD_CHANGES, str(user.id))
+    if not is_correct_password(user.password_hash, form.current_password):
+        raise WrongLogin
+    user.password_hash = hash_password(form.new_password)
+    repository.delete_all_logins(session, user)
+    session.commit()
 
 
 def verify_email(session: Session, user: User, code: str) -> None:
