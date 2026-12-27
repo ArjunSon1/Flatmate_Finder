@@ -92,8 +92,8 @@ def _upload_id(page: Page, photo_file: Path) -> None:
 
 def _approve_id_as_admin(page: Page) -> None:
     with Session(get_engine()) as session:
-        add_admin(session)
-    _log_in(page, "admin@example.com")
+        add_admin(session, "admin")
+    _log_in(page, "admin")
     page.get_by_role("link", name="ID queue").click()
     expect(page.get_by_role("heading", name="Nina Newcomer")).to_be_visible()
     page.get_by_role("button", name="Approve").click()

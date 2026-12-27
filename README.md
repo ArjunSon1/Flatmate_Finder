@@ -37,8 +37,12 @@ psql -d postgres -c "create database flatmate owner flatmate"
 
 ### Demo data
 
-`uv run python -m scripts.seed_demo` adds six invented people and five rooms, and prints a login.
-It refuses to run on the live site.
+`uv run python -m scripts.seed_demo` adds three seekers (`sana`, `rohan`, `priya`) and three listers
+with a room each (`meera`, `kabir`, `arnav`), all `@example.com`. They share `DEMO_PASSWORD`.
+
+To add them to the live site, set `DEMO_PASSWORD` in Render. Everyone can see them, so before real
+members join, remove that setting and run this in Neon's SQL editor to hide them and their rooms:
+`UPDATE users SET is_active = false WHERE email LIKE '%@example.com';`
 
 ## Checks
 

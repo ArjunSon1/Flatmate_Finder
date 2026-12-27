@@ -1,109 +1,157 @@
-"""Fills a local database with invented people and rooms. Refuses to run on the live site."""
+"""Adds invented seekers and listers, who all log in with DEMO_PASSWORD."""
 
 import sys
 from collections.abc import Iterator
+from dataclasses import dataclass
 from datetime import date, timedelta
 from io import BytesIO
-from typing import Any
 
 from PIL import Image, ImageDraw
 from sqlalchemy.orm import Session
 
+from app.auth.forms import MIN_PASSWORD_LENGTH
 from app.auth.models import User
 from app.auth.passwords import hash_password
 from app.auth.repository import find_user_by_email
 from app.core.clock import today_in_india, utc_now
 from app.core.database import get_engine
 from app.core.settings import get_settings
-from app.integrations.image_store import ImageStore, get_image_store
+from app.integrations.image_store import ImageStore, ImageStoreError, get_image_store
 from app.listings import models as rooms
 from app.listings.service import LISTING_LIFETIME, MIN_PHOTOS
 from app.locations.repository import find_city_by_name
-from app.models import Locality
+from app.models import City
 from app.profiles import models as people
 from scripts.seed_locations import seed_locations
 
-DEMO_PASSWORD = "demo-password"  # noqa: S105  # printed for local use, never on the live site
 COLORS = ["#2f6f73", "#8a5a44", "#5b6c9d", "#7a8450", "#a0616a", "#4f5d75"]
 
-# Name, gender, city, locality, rent, food, cleanliness, title
+
+@dataclass(frozen=True)
+class DemoPerson:
+    name: str
+    gender: str
+    city: str
+    food: str
+    cleanliness: int
+
+    @property
+    def email(self) -> str:
+        return f"{self.name.split()[0].lower()}@example.com"
+
+
+@dataclass(frozen=True)
+class DemoRoom:
+    title: str
+    locality: str
+    rent: int
+
+
+SEEKERS = [
+    DemoPerson("Sana Demo", "female", "Jaipur", "veg", 4),
+    DemoPerson("Rohan Demo", "male", "Jaipur", "non_veg", 3),
+    DemoPerson("Priya Demo", "female", "Delhi", "eggetarian", 5),
+]
 LISTERS = [
-    ("Meera Demo", "female", "Jaipur", "Malviya Nagar", 9000, "veg", 4, "Sunny room near the park"),
-    ("Kabir Demo", "male", "Jaipur", "Mansarovar", 7500, "non_veg", 2, "Room in a lively flat"),
-    ("Tara Demo", "female", "Jaipur", "C-Scheme", 14000, "eggetarian", 5, "Quiet room, central"),
-    ("Arnav Demo", "male", "Delhi", "Saket", 16000, "veg", 3, "Room close to the metro"),
-    ("Zoya Demo", "female", "Delhi", "Dwarka", 11000, "non_veg", 4, "Bright room with balcony"),
+    (
+        DemoPerson("Meera Demo", "female", "Jaipur", "veg", 4),
+        DemoRoom("Sunny room near the park", "Malviya Nagar", 9000),
+    ),
+    (
+        DemoPerson("Kabir Demo", "male", "Jaipur", "non_veg", 2),
+        DemoRoom("Room in a lively flat", "Mansarovar", 7500),
+    ),
+    (
+        DemoPerson("Arnav Demo", "male", "Delhi", "veg", 3),
+        DemoRoom("Room close to the metro", "Saket", 16000),
+    ),
 ]
 
 
-def seed_demo(session: Session, store: ImageStore) -> None:
-    if find_user_by_email(session, _email("Sana Demo")):
+class DemoSetupError(Exception):
+    pass
+
+
+def seed_demo(session: Session, store: ImageStore, password: str) -> None:
+    """Adds everyone or, when something fails, no one."""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise DemoSetupError(f"Set DEMO_PASSWORD with {MIN_PASSWORD_LENGTH} characters or more.")
+    if find_user_by_email(session, SEEKERS[0].email):
         return
     seed_locations(session)
-    _add_member(session, store, "Sana Demo", 0, gender="female", food="veg", cleanliness=4)
-    for number, (name, gender, city, place, rent, food, tidy, title) in enumerate(LISTERS, 1):
-        lister = _add_member(
-            session, store, name, number, gender=gender, food=food, cleanliness=tidy
-        )
-        locality = _find_locality(session, city, place)
-        session.add(_new_listing(store, lister, locality, title=title, rent=rent))
+    people_to_add = [*SEEKERS, *(lister for lister, _ in LISTERS)]
+    _add_users(session, people_to_add, hash_password(password))
+    for person, color in zip(people_to_add, COLORS, strict=True):
+        _add_answers(session, store, person, color)
+    for person, room in LISTERS:
+        session.add(_new_listing(session, store, person, room))
     session.commit()
 
 
-def _add_member(
-    session: Session, store: ImageStore, name: str, number: int, **answers: Any
-) -> User:
-    user = User(
-        full_name=name,
-        email=_email(name),
-        phone=f"90000000{number:02}",
-        password_hash=hash_password(DEMO_PASSWORD),
+def _add_users(session: Session, people_to_add: list[DemoPerson], password_hash: str) -> None:
+    for number, person in enumerate(people_to_add, 1):
+        session.add(_new_user(person, number, password_hash))
+    session.flush()
+
+
+def _new_user(person: DemoPerson, number: int, password_hash: str) -> User:
+    return User(
+        full_name=person.name,
+        email=person.email,
+        # No real number starts with 0, so nobody can call a stranger by accident.
+        phone=f"{number:010}",
+        password_hash=password_hash,
         email_verified_at=utc_now(),
     )
-    session.add(user)
-    session.flush()
+
+
+def _add_answers(session: Session, store: ImageStore, person: DemoPerson, color: str) -> None:
+    user = _find_user(session, person)
     session.add(
         people.Profile(
             user_id=user.id,
-            date_of_birth=date(1996 + number, 3, 14),
-            gender=people.Gender(answers["gender"]),
+            date_of_birth=date(1999, 3, 14),
+            gender=people.Gender(person.gender),
             occupation=people.Occupation.WORKING,
             workplace="Demo Company",
             hometown="Kota",
             languages=["hindi", "english"],
             bio="An invented person for trying out the site.",
-            photo_key=store.save(_draw_face(COLORS[number % len(COLORS)])),
+            photo_key=store.save(_draw_face(color)),
         )
     )
     session.add(
         people.LifestylePreferences(
             user_id=user.id,
-            food=people.FoodHabit(answers["food"]),
+            food=people.FoodHabit(person.food),
             smoking=people.Smoking.NO,
             drinking=people.Drinking.OCCASIONALLY,
             sleep=people.SleepSchedule.NIGHT_OWL,
-            cleanliness=answers["cleanliness"],
+            cleanliness=person.cleanliness,
             guests=people.GuestRule.OK,
             pets=people.PetRule.OK_WITH_PETS,
             preferred_gender=people.GenderPreference.ANY,
             budget_min=5000,
             budget_max=20000,
-            city_id=_find_locality(session, "Jaipur", "Malviya Nagar").city_id,
+            city_id=_find_city(session, person.city).id,
         )
     )
-    return user
 
 
 def _new_listing(
-    store: ImageStore, lister: User, locality: Locality, **details: Any
+    session: Session, store: ImageStore, person: DemoPerson, room: DemoRoom
 ) -> rooms.Listing:
+    city = _find_city(session, person.city)
+    locality = next(place for place in city.localities if place.name == room.locality)
     now = utc_now()
     return rooms.Listing(
-        lister_id=lister.id,
+        title=room.title,
+        rent=room.rent,
+        lister_id=_find_user(session, person).id,
         status=rooms.ListingStatus.ACTIVE,
         locality_id=locality.id,
         address=f"Demo flat, {locality.name}",
-        deposit=details["rent"] * 2,
+        deposit=room.rent * 2,
         maintenance=500,
         available_from=today_in_india() + timedelta(days=7),
         room_type=rooms.RoomType.PRIVATE,
@@ -115,19 +163,21 @@ def _new_listing(
         listed_at=now,
         expires_at=now + LISTING_LIFETIME,
         photos=[rooms.ListingPhoto(photo_key=store.save(image)) for image in _draw_rooms()],
-        **details,
     )
 
 
-def _find_locality(session: Session, city_name: str, name: str) -> Locality:
-    city = find_city_by_name(session, city_name)
+def _find_user(session: Session, person: DemoPerson) -> User:
+    user = find_user_by_email(session, person.email)
+    if user is None:
+        raise LookupError(person.email)
+    return user
+
+
+def _find_city(session: Session, name: str) -> City:
+    city = find_city_by_name(session, name)
     if city is None:
-        raise LookupError(city_name)
-    return next(locality for locality in city.localities if locality.name == name)
-
-
-def _email(name: str) -> str:
-    return f"{name.split()[0].lower()}@example.com"
+        raise LookupError(name)
+    return city
 
 
 def _draw_face(color: str) -> bytes:
@@ -156,8 +206,10 @@ def _to_jpeg(image: Image.Image) -> bytes:
 
 
 if __name__ == "__main__":
-    if get_settings().is_production:
-        sys.exit("Demo data is only for local use.")
+    demo_password = get_settings().demo_password.get_secret_value()
     with Session(get_engine()) as db:
-        seed_demo(db, get_image_store())
-    print(f"Log in as sana@example.com or meera@example.com with: {DEMO_PASSWORD}")
+        try:
+            seed_demo(db, get_image_store(), demo_password)
+        except (DemoSetupError, ImageStoreError) as error:
+            sys.exit(str(error))
+    print("The demo members are ready.")
