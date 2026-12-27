@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.core.database import DbSession
+from app.core.database import DbSession, RecordId
 from app.core.forms import FormError, SubmittedForm
 from app.core.templating import redirect_to, templates
 from app.integrations.photos import PhotoCleanupDep
@@ -43,7 +43,7 @@ def create_listing(
 
 @router.get("/{listing_id}/edit")
 def show_details(
-    listing_id: int, request: Request, session: DbSession, listings: OwnListingsDep
+    listing_id: RecordId, request: Request, session: DbSession, listings: OwnListingsDep
 ) -> Response:
     listing = listings.get(listing_id)
     return _render_details(request, session, listing, service.listing_fields(listing))
@@ -51,7 +51,7 @@ def show_details(
 
 @router.post("/{listing_id}/edit")
 def save_details(
-    listing_id: int,
+    listing_id: RecordId,
     request: Request,
     session: DbSession,
     listings: OwnListingsDep,
@@ -67,13 +67,13 @@ def save_details(
 
 
 @router.get("/{listing_id}/photos")
-def show_photos(listing_id: int, request: Request, listings: OwnListingsDep) -> Response:
+def show_photos(listing_id: RecordId, request: Request, listings: OwnListingsDep) -> Response:
     return _render_photos(request, listings.get(listing_id))
 
 
 @router.post("/{listing_id}/photos")
 def add_photo(
-    listing_id: int, request: Request, listings: OwnListingsDep, submission: SubmittedForm
+    listing_id: RecordId, request: Request, listings: OwnListingsDep, submission: SubmittedForm
 ) -> Response:
     try:
         listings.add_photo(listing_id, submission.image)
@@ -84,8 +84,8 @@ def add_photo(
 
 @router.post("/{listing_id}/photos/{photo_id}/delete")
 def remove_photo(
-    listing_id: int,
-    photo_id: int,
+    listing_id: RecordId,
+    photo_id: RecordId,
     request: Request,
     listings: OwnListingsDep,
     cleanup: PhotoCleanupDep,
@@ -98,13 +98,13 @@ def remove_photo(
 
 
 @router.get("/{listing_id}/residents")
-def show_residents(listing_id: int, request: Request, listings: OwnListingsDep) -> Response:
+def show_residents(listing_id: RecordId, request: Request, listings: OwnListingsDep) -> Response:
     return _render_residents(request, listings.get(listing_id), {})
 
 
 @router.post("/{listing_id}/residents")
 def add_resident(
-    listing_id: int, request: Request, listings: OwnListingsDep, submission: SubmittedForm
+    listing_id: RecordId, request: Request, listings: OwnListingsDep, submission: SubmittedForm
 ) -> Response:
     try:
         listings.add_resident(listing_id, submission)
@@ -116,14 +116,14 @@ def add_resident(
 
 @router.post("/{listing_id}/residents/{resident_id}/delete")
 def remove_resident(
-    listing_id: int, resident_id: int, listings: OwnListingsDep, cleanup: PhotoCleanupDep
+    listing_id: RecordId, resident_id: RecordId, listings: OwnListingsDep, cleanup: PhotoCleanupDep
 ) -> Response:
     cleanup.delete_later([listings.remove_resident(listing_id, resident_id)])
     return redirect_to(f"{MY_LISTINGS}/{listing_id}/residents")
 
 
 @router.post("/{listing_id}/publish")
-def publish(listing_id: int, request: Request, listings: OwnListingsDep) -> Response:
+def publish(listing_id: RecordId, request: Request, listings: OwnListingsDep) -> Response:
     try:
         listings.publish(listing_id)
     except ListingRuleBroken as error:
@@ -132,7 +132,7 @@ def publish(listing_id: int, request: Request, listings: OwnListingsDep) -> Resp
 
 
 @router.post("/{listing_id}/renew")
-def renew(listing_id: int, request: Request, listings: OwnListingsDep) -> Response:
+def renew(listing_id: RecordId, request: Request, listings: OwnListingsDep) -> Response:
     try:
         listings.renew(listing_id)
     except ListingRuleBroken as error:
@@ -141,7 +141,7 @@ def renew(listing_id: int, request: Request, listings: OwnListingsDep) -> Respon
 
 
 @router.post("/{listing_id}/fill")
-def mark_filled(listing_id: int, request: Request, listings: OwnListingsDep) -> Response:
+def mark_filled(listing_id: RecordId, request: Request, listings: OwnListingsDep) -> Response:
     try:
         listings.mark_filled(listing_id)
     except ListingRuleBroken as error:
@@ -150,7 +150,7 @@ def mark_filled(listing_id: int, request: Request, listings: OwnListingsDep) -> 
 
 
 @router.post("/{listing_id}/delete")
-def delete(listing_id: int, listings: OwnListingsDep, cleanup: PhotoCleanupDep) -> Response:
+def delete(listing_id: RecordId, listings: OwnListingsDep, cleanup: PhotoCleanupDep) -> Response:
     cleanup.delete_later(listings.delete(listing_id))
     return redirect_to(MY_LISTINGS)
 

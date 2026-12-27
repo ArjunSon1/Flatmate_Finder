@@ -73,6 +73,7 @@ def test_listing_needs_a_verified_email(visitor: Visitor) -> None:
     ("changes", "message"),
     [
         ({"rent": "0"}, "Enter 1 or more."),
+        ({"locality_id": str(2**31)}, "Enter 2147483647 or less."),
         ({"rent": ""}, "Enter a whole number."),
         ({"room_type": "castle"}, "Choose an option."),
         ({"locality_id": "999999"}, "Choose a locality."),

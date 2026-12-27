@@ -54,6 +54,10 @@ def test_file_above_five_megabytes_is_rejected() -> None:
         clean_image(b"x" * (5 * 1024 * 1024 + 1))
 
 
-def test_small_file_with_huge_dimensions_is_rejected() -> None:
+# Pillow itself refuses the second size, before our own check runs.
+@pytest.mark.parametrize("size", [(6000, 5000), (20_000, 10_000)])
+def test_small_file_with_huge_dimensions_is_rejected(size: tuple[int, int]) -> None:
+    content = BytesIO()
+    Image.new("1", size).save(content, "PNG")
     with pytest.raises(InvalidImage, match="too many pixels"):
-        clean_image(make_photo((6000, 5000), format="PNG"))
+        clean_image(content.getvalue())

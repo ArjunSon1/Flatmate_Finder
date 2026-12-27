@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
@@ -68,6 +69,8 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.add_exception_handler(HTTPException, show_error_page)
     app.add_exception_handler(NotFound, show_not_found_page)
+    # Forms check their own fields, so FastAPI itself only ever rejects an id in the address.
+    app.add_exception_handler(RequestValidationError, show_not_found_page)
     for missing_step in PAGES_BY_MISSING_STEP:
         app.add_exception_handler(missing_step, _send_to_missing_step)
     templates.env.filters["image_url"] = image_url
