@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, image_field, post_button, problem %}
+{% from "listings/steps.html" import steps %}
+{% block title %}Room photos · Flatmate Finder{% endblock %}
+{% block head %}<script src="/static/photo-upload.js" defer></script>{% endblock %}
+{% block content %}
+<section class="card medium">
+  <h1>Photos of the flat</h1>
+  {{ steps(listing, "photos") }}
+  <p>{{ listing.photos|length }} of {{ min_photos }} to {{ max_photos }} photos. The first one is the cover.</p>
+  {{ problem("form-problem", messages.form) }}
+  {% if listing.photos %}
+  <ul class="photo-grid">
+    {% for photo in listing.photos %}
+    <li><img src="{{ photo.photo_key|image_url }}" alt="Photo {{ loop.index }} of the flat" loading="lazy">
+      {{ post_button(csrf_token, "/my-listings/%d/photos/%d/delete"|format(listing.id, photo.id), "Remove photo " ~ loop.index, "link-button") }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if listing.photos|length < max_photos %}
+  <form method="post" enctype="multipart/form-data" data-upload-one-by-one>
+    {{ csrf_field(csrf_token) }}
+    {{ image_field("Add a photo", messages.image) }}
+    <button>Add photo</button>
+    <p role="status" data-upload-status></p>
+  </form>
+  {% else %}{{ problem("image-problem", messages.image) }}{% endif %}
+  <p><a href="/my-listings/{{ listing.id }}/residents">Continue to residents</a></p>
+</section>
+{% endblock %}

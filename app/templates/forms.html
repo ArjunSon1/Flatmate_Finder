@@ -61,3 +61,7 @@
 {% endmacro %}
 
 {% macro id_badge(user) %}<span class="badge{% if not user.is_id_verified %} badge-muted{% endif %}">{{ "ID verified" if user.is_id_verified else "ID not verified" }}</span>{% endmacro %}
+
+{% macro post_button(token, action, text, style="") %}
+<form method="post" action="{{ action }}">{{ csrf_field(token) }}<button{% if style %} class="{{ style }}"{% endif %}>{{ text }}</button></form>
+{% endmacro %}

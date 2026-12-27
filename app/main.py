@@ -18,6 +18,7 @@ from app.health.routes import router as health_router
 from app.home.routes import router as home_router
 from app.integrations.image_store import LOCAL_IMAGES_URL, image_url
 from app.landing.routes import router as landing_router
+from app.listings.routes import router as listings_router
 from app.profiles.dependencies import LifestyleRequired, ProfileRequired
 from app.profiles.routes import router as profiles_router
 from app.verification.routes import router as verification_router
@@ -31,6 +32,7 @@ ROUTERS = [
     home_router,
     profiles_router,
     verification_router,
+    listings_router,
     admin_router,
 ]
 

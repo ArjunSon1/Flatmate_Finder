@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "forms.html" import post_button, problem %}
+{% block title %}My listings · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>My listings</h1>
+{{ problem("form-problem", problem_text) }}
+<p><a class="button" href="/my-listings/new">List a room</a></p>
+{% for listing in listings %}
+{% set url = "/my-listings/%d"|format(listing.id) %}
+<article class="card listing-row">
+  {% if listing.photos %}<img src="{{ listing.photos[0].photo_key|image_url }}" alt="">{% endif %}
+  <div>
+    <h2>{{ listing.title }}</h2>
+    <p>{{ listing.rent|rupees }} a month, {{ listing.locality.name }}, {{ listing.locality.city.name }}</p>
+    <p><span class="badge{% if not listing.is_live %} badge-muted{% endif %}">{{ listing.shown_status|label }}</span>
+      {% if listing.is_live %}{{ listing.days_left }} days left{% endif %}</p>
+    <div class="actions">
+      <a href="{{ url }}/edit">Edit</a>
+      {% if listing.status == "draft" %}{{ post_button(csrf_token, url ~ "/publish", "Publish", "link-button") }}{% endif %}
+      {% if listing.status == "active" %}
+      {{ post_button(csrf_token, url ~ "/renew", "Renew for 30 days", "link-button") }}
+      {{ post_button(csrf_token, url ~ "/fill", "Mark as filled", "link-button") }}
+      {% endif %}
+      <details><summary>Delete</summary>
+        <p>This removes the listing and its photos for good.</p>
+        {{ post_button(csrf_token, url ~ "/delete", "Delete listing", "secondary") }}
+      </details>
+    </div>
+  </div>
+</article>
+{% else %}
+<p>You have no listings yet.</p>
+{% endfor %}
+{% endblock %}

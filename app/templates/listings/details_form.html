@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "forms.html" import checkbox_group, csrf_field, problem, select_field, text_field, textarea_field %}
+{% from "listings/steps.html" import steps %}
+{% block title %}Room details · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card medium">
+  <h1>{{ "Edit your room" if listing else "List a room" }}</h1>
+  {{ steps(listing, "edit") }}
+  <p>You must live in this flat. Brokers are not allowed.</p>
+  <form method="post">
+    {{ csrf_field(csrf_token) }}
+    {{ text_field("title", "Title", messages.title, "For example: Sunny room near the metro", value=fields.title, maxlength=100) }}
+    <div class="field">
+      <label for="locality_id">Locality</label>
+      <select id="locality_id" name="locality_id" required>
+        <option value="">Choose</option>
+        {% for city in cities %}
+        <optgroup label="{{ city.name }}">
+          {% for locality in city.localities %}<option value="{{ locality.id }}"{% if locality.id|string == fields.locality_id|string %} selected{% endif %}>{{ locality.name }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      {{ problem("locality_id-problem", messages.locality_id) }}
+    </div>
+    {{ text_field("address", "Exact address", messages.address, "Hidden until you accept a request.", value=fields.address, maxlength=300, autocomplete="street-address") }}
+    {{ text_field("rent", "Monthly rent per person (₹)", messages.rent, value=fields.rent, type="number", min=1) }}
+    {{ text_field("deposit", "Deposit (₹)", messages.deposit, value=fields.deposit, type="number", min=0) }}
+    {{ text_field("maintenance", "Monthly maintenance (₹)", messages.maintenance, "Enter 0 if there is none.", value=fields.maintenance, type="number", min=0) }}
+    {{ text_field("available_from", "Available from", messages.available_from, value=fields.available_from, type="date") }}
+    {{ select_field("room_type", "Room", options.RoomType, fields.room_type, messages.room_type) }}
+    {{ select_field("flat_type", "Flat", options.FlatType, fields.flat_type, messages.flat_type) }}
+    {{ select_field("furnishing", "Furnishing", options.Furnishing, fields.furnishing, messages.furnishing) }}
+    {{ checkbox_group("amenities", "Amenities", options.Amenity, fields.amenities, messages.amenities) }}
+    {{ select_field("gender_preference", "Who can move in?", options.GenderPreference, fields.gender_preference, messages.gender_preference) }}
+    {{ textarea_field("house_rules", "House rules", fields.house_rules, messages.house_rules, "Do not include your phone number or address.", 1000) }}
+    <button>Save and continue</button>
+  </form>
+</section>
+{% endblock %}

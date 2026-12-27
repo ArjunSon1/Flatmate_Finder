@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, image_field, post_button, problem, select_field, text_field %}
+{% from "listings/steps.html" import steps %}
+{% block title %}Residents · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card medium">
+  <h1>Who lives in the flat?</h1>
+  {{ steps(listing, "residents") }}
+  <p>Your own profile is shown automatically. Add everyone else who lives there.</p>
+  <ul class="people">
+    {% for person in listing.residents %}
+    <li><img class="avatar" src="{{ person.photo_key|image_url }}" alt="">
+      <div>{{ person.first_name }}, {{ person.age }}<br>{{ person.gender|label }}, {{ person.occupation|label|lower }}
+      {{ post_button(csrf_token, "/my-listings/%d/residents/%d/delete"|format(listing.id, person.id), "Remove " ~ person.first_name, "link-button") }}</div></li>
+    {% endfor %}
+  </ul>
+  {% if listing.status == "draft" %}
+  {{ post_button(csrf_token, "/my-listings/%d/publish"|format(listing.id), "Publish listing") }}
+  <p class="hint">It stays online for 30 days. You can renew it.</p>
+  {% else %}<p><a href="/my-listings">Done</a></p>{% endif %}
+</section>
+<section class="card medium">
+  <h2>Add a flatmate</h2>
+  <form method="post" enctype="multipart/form-data">
+    {{ csrf_field(csrf_token) }}
+    {{ text_field("first_name", "First name", messages.first_name, value=fields.first_name, maxlength=50) }}
+    {{ text_field("age", "Age", messages.age, value=fields.age, type="number", min=18, max=100) }}
+    {{ select_field("gender", "Gender", options.Gender, fields.gender, messages.gender) }}
+    {{ select_field("occupation", "Occupation", options.Occupation, fields.occupation, messages.occupation) }}
+    {{ image_field("Photo", messages.image) }}
+    <div class="field">
+      <label class="option"><input type="checkbox" name="consent" value="yes" required> This person agreed that members can see these details and the photo.</label>
+      {{ problem("consent-problem", messages.consent) }}
+    </div>
+    <button class="secondary">Add flatmate</button>
+  </form>
+</section>
+{% endblock %}
