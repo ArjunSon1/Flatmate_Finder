@@ -6,23 +6,82 @@ Python 3.12, FastAPI, PostgreSQL, SQLAlchemy and Jinja2.
 
 ## Run it locally
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and
-[Docker Desktop](https://www.docker.com/products/docker-desktop/).
+To only use the app, open the live site. Follow these steps to change the code.
 
-1. Copy the settings file.
-   - Mac: `cp .env.example .env`
-   - Windows PowerShell: `Copy-Item .env.example .env`
-2. Run these on either system:
+### 1. Install the tools
+
+**Windows** (in PowerShell):
+
+```
+winget install Git.Git
+winget install astral-sh.uv
+winget install Docker.DockerDesktop
+```
+
+Restart the laptop, then open Docker Desktop and wait until it says it is running.
+
+**Mac:** install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[Docker Desktop](https://www.docker.com/products/docker-desktop/), or use PostgreSQL
+[without Docker](#without-docker-mac).
+
+uv installs the right Python version for you.
+
+### 2. Get the code and the settings
+
+```
+git clone https://github.com/ArjunSon1/Flatmate_Finder.git
+cd Flatmate_Finder
+```
+
+Copy the settings file. The values in it work as they are.
+
+- Windows: `Copy-Item .env.example .env`
+- Mac: `cp .env.example .env`
+
+### 3. Prepare the database (first time only)
 
 ```
 uv sync
 docker compose up -d --wait
 uv run alembic upgrade head
 uv run python -m scripts.seed_locations
+uv run python -m scripts.seed_admin
+uv run python -m scripts.seed_demo
+```
+
+The last two are optional. They add an admin and [demo members](#demo-data), whose logins come from
+`.env`.
+
+### 4. Start the app
+
+```
 uv run uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000.
+Open http://localhost:8000. Press Ctrl+C in the terminal to stop.
+
+### Every day after that
+
+Open Docker Desktop, then run:
+
+```
+git pull
+uv sync
+docker compose up -d --wait
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+
+Your local database is separate from the live site. Accounts from one do not exist in the other.
+
+### If something fails
+
+| Problem | Fix |
+|---|---|
+| `uv` or `git` is not recognized | Close PowerShell and open it again |
+| Docker cannot connect, or the daemon is not running | Open Docker Desktop and wait until it is running |
+| Port 5432 is already in use | Another PostgreSQL is running. Stop it, on Windows in the Services app |
+| Port 8000 is already in use | Add `--port 8001` to the last command and open that port instead |
 
 ### Without Docker (Mac)
 
@@ -65,7 +124,7 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 
 The invite code is `local-invite`. The email code is printed in the terminal that runs the app.
 
-Create a local admin with `uv run python -m scripts.seed_admin`. It uses the values in `.env`.
+The local admin logs in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`.
 
 ## Deploy
 
