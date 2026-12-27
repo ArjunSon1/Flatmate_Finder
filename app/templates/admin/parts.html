@@ -1,0 +1,13 @@
+{% macro listing_status(listing) %}<span class="badge{% if not listing.is_live %} badge-muted{% endif %}">{{ listing.shown_status|label }}</span>{% endmacro %}
+
+{% macro account_status(member) %}<span class="badge{% if not member.is_active or not member.has_verified_email %} badge-muted{% endif %}">{{ "Shut off" if not member.is_active else "Active" if member.has_verified_email else "Email not verified" }}</span>{% endmacro %}
+
+{% macro page_links(page, url) %}
+{% if page.number > 1 or page.has_next %}
+<nav class="actions" aria-label="Pages">
+  {% if page.number > 1 %}<a href="{{ url }}?page={{ page.number - 1 }}">Newer</a>{% endif %}
+  <span>Page {{ page.number }}</span>
+  {% if page.has_next %}<a href="{{ url }}?page={{ page.number + 1 }}">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

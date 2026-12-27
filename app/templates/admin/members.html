@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "admin/parts.html" import account_status, page_links %}
+{% from "forms.html" import id_badge %}
+{% block title %}All members · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>All members</h1>
+{% for member in page.records %}
+<article class="card">
+  <h2><a href="/admin/members/{{ member.id }}">{{ member.full_name }}</a></h2>
+  <p>{{ member.email }}, joined {{ member.created_at.strftime("%d %b %Y") }}</p>
+  <p>{{ account_status(member) }} {{ id_badge(member) }}</p>
+</article>
+{% else %}<p>No members here.</p>{% endfor %}
+{{ page_links(page, "/admin/members") }}
+{% endblock %}

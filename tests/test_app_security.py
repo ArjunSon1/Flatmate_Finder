@@ -38,6 +38,9 @@ FORM_PATHS = [
     "/admin/verifications/1/approve",
     "/admin/verifications/1/reject",
     "/admin/verifications/1/delete-file",
+    "/admin/listings/1/remove",
+    "/admin/members/1/shut-off",
+    "/admin/members/1/restore",
 ]
 
 

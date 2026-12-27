@@ -4,7 +4,16 @@
 {% block content %}
 <h1>Hello, {{ current_user.full_name }}</h1>
 {% if current_user.is_admin %}
-<p><a href="/admin/verifications">Review uploaded IDs</a></p>
+<section class="card">
+  <h2>Admin</h2>
+  <ul>
+    <li><a href="/admin/listings">All listings</a></li>
+    <li><a href="/admin/members">All members</a></li>
+    <li><a href="/admin/requests">All requests</a></li>
+    <li><a href="/admin/verifications">Review uploaded IDs</a>{% if not is_id_upload_open %} (ID upload is switched off){% endif %}</li>
+    <li><a href="/change-password">Change password</a></li>
+  </ul>
+</section>
 {% else %}
 {% if not has_profile or not has_lifestyle %}
 <section class="card">

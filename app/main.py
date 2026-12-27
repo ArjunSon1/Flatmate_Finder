@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from app.admin.overview_routes import router as admin_overview_router
 from app.admin.routes import router as admin_router
 from app.auth.dependencies import LoginRequired, VerifiedEmailRequired
 from app.auth.email_verification_routes import router as email_verification_router
@@ -41,6 +42,7 @@ ROUTERS = [
     public_profiles_router,
     requests_router,
     admin_router,
+    admin_overview_router,
 ]
 
 # Where to send someone who first has to complete an earlier step.

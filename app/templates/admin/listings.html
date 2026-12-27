@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "admin/parts.html" import listing_status, page_links %}
+{% block title %}All listings · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>All listings</h1>
+{% for listing in page.records %}
+<article class="card listing-row">
+  {% if listing.photos %}<img src="{{ listing.photos[0].photo_key|image_url }}" alt="">{% endif %}
+  <div>
+    <h2><a href="/admin/listings/{{ listing.id }}">{{ listing.title }}</a></h2>
+    <p>{{ listing.rent|rupees }} a month, {{ listing.locality.name }}, {{ listing.locality.city.name }}</p>
+    <p>{{ listing_status(listing) }} {% if listing.is_live %}{{ listing.days_left }} days left{% endif %}</p>
+    <p>Listed by <a href="/admin/members/{{ listing.lister_id }}">{{ listing.lister.full_name }}</a></p>
+  </div>
+</article>
+{% else %}<p>No listings here.</p>{% endfor %}
+{{ page_links(page, "/admin/listings") }}
+{% endblock %}

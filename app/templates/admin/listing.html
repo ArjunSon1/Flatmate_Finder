@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "admin/parts.html" import listing_status %}
+{% from "forms.html" import post_button %}
+{% block title %}{{ listing.title }} · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>{{ listing.title }}</h1>
+<p>{{ listing.locality.name }}, {{ listing.locality.city.name }} {{ listing_status(listing) }}</p>
+<ul class="photo-grid room-photos">
+  {% for photo in listing.photos %}<li><a href="{{ photo.photo_key|image_url }}"><img src="{{ photo.photo_key|image_url }}" alt="Photo {{ loop.index }} of the flat"></a></li>{% endfor %}
+</ul>
+<div class="columns">
+  <section class="card">
+    <h2>The room</h2>
+    {% include "listings/facts.html" %}
+  </section>
+  <section class="card">
+    <h2>Only for admins</h2>
+    <p>Lister: <a href="/admin/members/{{ listing.lister_id }}">{{ listing.lister.full_name }}</a></p>
+    <p>Exact address: {{ listing.address }}</p>
+    {% if listing.status != "deleted" %}
+    <details><summary>Remove this listing</summary>
+      <p>This removes the listing and its photos for good, and emails everyone with an open request.</p>
+      {{ post_button(csrf_token, "/admin/listings/%d/remove"|format(listing.id), "Remove listing", "secondary") }}
+    </details>
+    {% endif %}
+  </section>
+  {% if listing.residents %}
+  <section class="card">
+    <h2>Other residents</h2>
+    <ul class="people">
+      {% for person in listing.residents %}<li><img class="avatar" src="{{ person.photo_key|image_url }}" alt=""><div>{{ person.first_name }}, {{ person.age }}<br>{{ person.gender|label }}, {{ person.occupation|label|lower }}</div></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -13,18 +13,7 @@
 <div class="columns">
   <section class="card">
     <h2>The room</h2>
-    <dl class="facts">
-      <dt>Rent per person</dt><dd>{{ listing.rent|rupees }} a month</dd>
-      <dt>Maintenance</dt><dd>{{ listing.maintenance|rupees }} a month</dd>
-      <dt>Deposit</dt><dd>{{ listing.deposit|rupees }}</dd>
-      <dt>Available from</dt><dd>{{ listing.available_from.strftime("%d %b %Y") }}</dd>
-      <dt>Room</dt><dd>{{ listing.room_type|label }}</dd>
-      <dt>Flat</dt><dd>{{ listing.flat_type|label }}, {{ listing.furnishing|label|lower }}</dd>
-      <dt>Amenities</dt><dd>{{ listing.amenities|map("label")|join(", ") or "None listed" }}</dd>
-      <dt>Open to</dt><dd>{{ "Anyone" if listing.gender_preference == "any" else listing.gender_preference|label }}</dd>
-    </dl>
-    <h3>House rules</h3>
-    <p class="keep-lines">{{ listing.house_rules }}</p>
+    {% include "listings/facts.html" %}
   </section>
   <section class="card">
     <h2>Interested?</h2>

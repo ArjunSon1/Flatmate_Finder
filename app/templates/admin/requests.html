@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "admin/parts.html" import page_links %}
+{% block title %}All requests · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>All requests</h1>
+{% for request in page.records %}
+<article class="card">
+  <h2><a href="/admin/listings/{{ request.listing_id }}">{{ request.listing.title }}</a></h2>
+  <p><span class="badge badge-muted">{{ request.status|label }}</span> Sent {{ request.created_at.strftime("%d %b %Y") }}</p>
+  <p>From <a href="/admin/members/{{ request.seeker_id }}">{{ request.seeker.full_name }}</a> to <a href="/admin/members/{{ request.listing.lister_id }}">{{ request.listing.lister.full_name }}</a></p>
+</article>
+{% else %}<p>No requests here.</p>{% endfor %}
+{{ page_links(page, "/admin/requests") }}
+{% endblock %}

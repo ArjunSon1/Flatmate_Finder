@@ -1,0 +1,7 @@
+<p>{{ profile.bio }}</p>
+<dl class="facts">
+  <dt>Gender</dt><dd>{{ profile.gender|label }}</dd>
+  <dt>Occupation</dt><dd>{{ profile.occupation|label }}, {{ profile.workplace }}</dd>
+  <dt>Hometown</dt><dd>{{ profile.hometown }}</dd>
+  <dt>Languages</dt><dd>{{ profile.languages|map("label")|join(", ") }}</dd>
+</dl>

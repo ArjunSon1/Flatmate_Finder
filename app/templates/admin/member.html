@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "admin/parts.html" import account_status, listing_status %}
+{% from "forms.html" import id_badge, post_button %}
+{% block title %}{{ member.full_name }} · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>{{ member.full_name }}</h1>
+<p>{{ account_status(member) }} {{ id_badge(member) }}</p>
+<div class="columns">
+  <section class="card">
+    <h2>Profile</h2>
+    {% if profile %}
+    <img class="avatar" src="{{ profile.photo_key|image_url }}" alt="Photo of {{ member.full_name }}">
+    <p>Age {{ profile.age }}</p>
+    {% include "profiles/facts.html" %}
+    {% else %}<p>Not filled in yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Only for admins</h2>
+    <p>Email: {{ member.email }}</p>
+    <p>Phone: {{ member.phone }} (not verified)</p>
+    {% if member.is_active %}
+    <details><summary>Shut off this account</summary>
+      <p>The member is logged out and cannot log in. Their rooms disappear from search. You can undo this.</p>
+      {{ post_button(csrf_token, "/admin/members/%d/shut-off"|format(member.id), "Shut off account", "secondary") }}
+    </details>
+    {% else %}
+    {{ post_button(csrf_token, "/admin/members/%d/restore"|format(member.id), "Restore account") }}
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Listings</h2>
+    <ul>{% for listing in listings %}<li><a href="/admin/listings/{{ listing.id }}">{{ listing.title }}</a> {{ listing_status(listing) }}</li>{% else %}<li>None</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}
