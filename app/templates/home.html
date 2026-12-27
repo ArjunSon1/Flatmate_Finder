@@ -16,9 +16,26 @@
   </ol>
 </section>
 {% else %}
-<p class="actions"><a class="button" href="/search">Find a room</a> <a href="/my-listings">My listings</a></p>
+<p class="actions"><a class="button" href="/search">Find a room</a> <a href="/my-listings/new">List a room</a></p>
+<div class="columns">
+  <section class="card">
+    <h2>Requests</h2>
+    <p>{% if to_answer %}<strong>{{ to_answer|length }} waiting for your answer</strong>{% else %}Nothing to answer{% endif %}</p>
+    <p>{{ waiting|length }} sent by you and still open</p>
+    <p><a href="/requests">See all requests</a></p>
+  </section>
+  <section class="card">
+    <h2>Your rooms</h2>
+    {% if listings %}
+    <ul>
+      {% for listing in listings %}<li>{{ listing.title }}: {{ listing.shown_status|label|lower }}{% if listing.is_live %}, {{ listing.days_left }} days left{% endif %}</li>{% endfor %}
+    </ul>
+    {% else %}<p>You have not listed a room.</p>{% endif %}
+    <p><a href="/my-listings">Manage your listings</a></p>
+  </section>
+</div>
 {% endif %}
-<section class="card">
+<section class="card account">
   <h2>Your account</h2>
   <p>{{ id_badge(current_user) }}
     {% if current_user.verification_status == "pending" %}An admin is checking your ID.{% endif %}</p>

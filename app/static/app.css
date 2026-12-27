@@ -85,3 +85,10 @@ form summary { padding: 0.5rem 0; }
 .columns .card + .card { margin-top: 0; }
 .room-photos { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
 .keep-lines { white-space: pre-line; overflow-wrap: anywhere; }
+.account { margin-top: 1rem; }
+@media (max-width: 40rem) {
+  .site-header { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+  /* Photos become one strip to swipe, so the rent is not five screens down. */
+  .room-photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .room-photos li { flex: 0 0 85%; scroll-snap-align: start; }
+}
