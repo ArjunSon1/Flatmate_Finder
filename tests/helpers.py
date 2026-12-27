@@ -153,10 +153,10 @@ def add_listing(session: Session, lister: User, photos: int = 5, **changes: Any)
     return listing
 
 
-def add_admin(session: Session) -> User:
+def add_admin(session: Session, email: str = "admin@example.com") -> User:
     admin = User(
         full_name="Admin",
-        email="admin@example.com",
+        email=email,
         phone="0000000000",
         password_hash=hash_password(PASSWORD),
         role=Role.ADMIN,

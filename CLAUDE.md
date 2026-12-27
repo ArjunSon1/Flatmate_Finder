@@ -20,5 +20,5 @@
 
 ## Safety
 - `.env` points to the local database. `.env.neon` holds the live one: never use it for tests or
-  demo data.
+  demo data. Demo members reach the live site only through `DEMO_PASSWORD` in Render.
 - The repo is public. Never commit secrets, real photos or real names.

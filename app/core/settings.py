@@ -85,6 +85,9 @@ class Settings(BaseSettings):
     admin_email: str = ""
     admin_password: SecretStr = SecretStr("")
 
+    # Only scripts/seed_demo.py reads this.
+    demo_password: SecretStr = SecretStr("")
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, value: str) -> str:

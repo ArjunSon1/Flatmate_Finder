@@ -12,6 +12,7 @@ services:
       uv run --no-dev alembic upgrade head &&
       uv run --no-dev python -m scripts.seed_locations &&
       if [ -n "$ADMIN_PASSWORD" ]; then uv run --no-dev python -m scripts.seed_admin; fi &&
+      if [ -n "$DEMO_PASSWORD" ]; then uv run --no-dev python -m scripts.seed_demo || echo "Demo data was not added."; fi &&
       uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /healthz
     envVars:
@@ -55,4 +56,7 @@ services:
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
+        sync: false
+      # Set this only while the site needs demo members. See the README.
+      - key: DEMO_PASSWORD
         sync: false
