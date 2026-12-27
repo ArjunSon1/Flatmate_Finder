@@ -5,6 +5,7 @@ from pydantic import Field, ValidationInfo, field_validator
 
 from app.auth.forms import FullName
 from app.core.clock import today_in_india, years_between
+from app.core.database import RecordId
 from app.core.forms import TrimmedForm
 from app.profiles.models import (
     Drinking,
@@ -58,8 +59,8 @@ class LifestyleForm(TrimmedForm):
     preferred_gender: GenderPreference
     budget_min: Rupees
     budget_max: Rupees
-    city_id: int
-    locality_ids: list[int]
+    city_id: RecordId
+    locality_ids: list[RecordId]
 
     @field_validator("budget_max")
     @classmethod

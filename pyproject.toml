@@ -44,7 +44,8 @@ max-statements = 25
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "fastapi.File"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+# In tests, fixtures and parametrized values arrive as arguments.
+"tests/**" = ["S101", "S105", "S106", "FBT001", "PLR0913"]
 "scripts/check.py" = ["S603"]
 
 [tool.mypy]
@@ -54,12 +55,14 @@ files = ["app", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not browser'"
+markers = ["browser: opens a real browser. Run with: pytest -m browser"]
 
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
     "mypy>=2.5.0",
+    "playwright>=1.66.1",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

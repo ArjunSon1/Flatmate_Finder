@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "forms.html" import id_badge %}
+{% block title %}{{ profile.user.full_name }} · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card medium">
+  <img class="avatar" src="{{ profile.photo_key|image_url }}" alt="Photo of {{ profile.user.full_name }}">
+  <h1>{{ profile.user.full_name }}, {{ profile.age }}</h1>
+  <p>{{ id_badge(profile.user) }}</p>
+  <p>{{ profile.bio }}</p>
+  <dl class="facts">
+    <dt>Gender</dt><dd>{{ profile.gender|label }}</dd>
+    <dt>Occupation</dt><dd>{{ profile.occupation|label }}, {{ profile.workplace }}</dd>
+    <dt>Hometown</dt><dd>{{ profile.hometown }}</dd>
+    <dt>Languages</dt><dd>{{ profile.languages|map("label")|join(", ") }}</dd>
+  </dl>
+</section>
+{% endblock %}

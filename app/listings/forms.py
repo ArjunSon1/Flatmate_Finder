@@ -3,6 +3,7 @@ from typing import Annotated
 
 from pydantic import Field, field_validator
 
+from app.core.database import RecordId
 from app.core.forms import TrimmedForm
 from app.listings.models import Amenity, FlatType, Furnishing, RoomType
 from app.profiles.forms import MAX_AGE, MAX_RENT, MIN_AGE, Rupees
@@ -11,7 +12,7 @@ from app.profiles.models import Gender, GenderPreference, Occupation
 
 class ListingForm(TrimmedForm):
     title: Annotated[str, Field(min_length=1, max_length=100)]
-    locality_id: int
+    locality_id: RecordId
     address: Annotated[str, Field(min_length=1, max_length=300)]
     rent: Annotated[int, Field(ge=1, le=MAX_RENT)]
     deposit: Rupees
