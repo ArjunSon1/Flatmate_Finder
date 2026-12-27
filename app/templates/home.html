@@ -15,6 +15,8 @@
     <li>{% if has_lifestyle %}Lifestyle: done{% else %}<a href="/lifestyle">Answer the lifestyle questions</a>{% endif %}</li>
   </ol>
 </section>
+{% else %}
+<p class="actions"><a class="button" href="/search">Find a room</a> <a href="/my-listings">My listings</a></p>
 {% endif %}
 <section class="card">
   <h2>Your account</h2>
