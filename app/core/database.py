@@ -4,10 +4,15 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
+from pydantic import Field
 from sqlalchemy import Engine, Enum, MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.core.settings import get_settings
+
+# For ids from addresses and forms. PostgreSQL fails on a number that its integer cannot hold.
+MAX_RECORD_ID = 2**31 - 1
+RecordId = Annotated[int, Field(ge=1, le=MAX_RECORD_ID)]
 
 
 class Base(DeclarativeBase):

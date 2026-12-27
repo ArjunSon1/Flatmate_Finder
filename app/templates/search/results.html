@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "forms.html" import checkbox_group, problem, select_field, text_field %}
+{% block title %}Find a room · Flatmate Finder{% endblock %}
+{% block content %}
+<h1>Find a room</h1>
+<form class="card" method="get" action="/search">
+  <div class="filter-row">
+    <div class="field">
+      <label for="city_id">City</label>
+      <select id="city_id" name="city_id" required>
+        {% for city in cities %}<option value="{{ city.id }}"{% if city.id|string == fields.city_id|string %} selected{% endif %}>{{ city.name }}</option>{% endfor %}
+      </select>
+      {{ problem("city_id-problem", messages.city_id) }}
+    </div>
+    {{ text_field("budget_min", "Lowest rent (₹)", messages.budget_min, value=fields.budget_min, type="number", min=0) }}
+    {{ text_field("budget_max", "Highest rent (₹)", messages.budget_max, value=fields.budget_max, type="number", min=0) }}
+    <div class="field">
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        {% for option in sorts %}<option value="{{ option.value }}"{% if option.value == fields.sort %} selected{% endif %}>{{ option.value|label }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <details{% if messages %} open{% endif %}>
+    <summary>More filters</summary>
+    <div class="filter-row">
+      {{ select_field("room_type", "Room", options.RoomType, fields.room_type, messages.room_type, required=false, empty="Any") }}
+      {{ select_field("flat_type", "Flat", options.FlatType, fields.flat_type, messages.flat_type, required=false, empty="Any") }}
+      {{ select_field("furnishing", "Furnishing", options.Furnishing, fields.furnishing, messages.furnishing, required=false, empty="Any") }}
+    </div>
+    {{ checkbox_group("amenities", "Must have", options.Amenity, fields.amenities, messages.amenities) }}
+    {% set chosen = (fields.locality_ids or [])|map("string")|list %}
+    {% for city in cities %}
+    <fieldset class="field">
+      <legend>Only these localities in {{ city.name }}</legend>
+      <div class="options">
+        {% for locality in city.localities %}
+        <label class="option"><input type="checkbox" name="locality_ids" value="{{ locality.id }}"{% if locality.id|string in chosen %} checked{% endif %}> {{ locality.name }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="field"><label class="option"><input type="checkbox" name="id_verified_only" value="yes"{% if fields.id_verified_only %} checked{% endif %}> Only listers with a verified ID</label></div>
+  </details>
+  <button>Search</button>
+</form>
+{% if results %}
+<p role="status">{{ results.total }} room{{ "" if results.total == 1 else "s" }} found{% if fields.locality_ids %} in the localities you chose{% endif %}.</p>
+{% if not results.total %}<p>Try a wider budget or fewer filters. Rooms that do not fit your gender preference, or whose residents prefer someone else, are never shown.</p>{% endif %}
+<ul class="room-grid">
+  {% for scored in results.rooms %}
+  {% set listing = scored.listing %}
+  <li class="room-card">
+    <a href="/rooms/{{ listing.id }}">
+      <img src="{{ listing.photos[0].photo_key|image_url }}" alt="" loading="lazy">
+      <span class="badge match">{{ scored.match.percent }}% match</span>
+      <h2>{{ listing.title }}</h2>
+    </a>
+    <p><strong>{{ listing.rent|rupees }}</strong> a month</p>
+    <p>{{ listing.locality.name }}, {{ listing.locality.city.name }}</p>
+    <p>{{ listing.room_type|label }} room, {{ listing.flat_type|label }}</p>
+    <p class="hint">{{ "ID verified" if listing.lister.is_id_verified else "ID not verified" }}</p>
+  </li>
+  {% endfor %}
+</ul>
+<nav class="actions" aria-label="Pages">
+  {% if results.number > 1 %}<a href="/search?{{ request.url.include_query_params(page=results.number - 1).query }}">Previous</a>{% endif %}
+  {% if results.has_next %}<a href="/search?{{ request.url.include_query_params(page=results.number + 1).query }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

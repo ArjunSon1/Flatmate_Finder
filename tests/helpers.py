@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 from typing import Any
 
@@ -10,10 +10,18 @@ from sqlalchemy.orm import Session
 
 from app.auth.models import Role, User
 from app.auth.passwords import hash_password
-from app.core.clock import utc_now
+from app.core.clock import today_in_india, utc_now
 from app.integrations.email import Email, EmailDeliveryError
 from app.integrations.id_store import IdStoreError
 from app.integrations.image_store import ImageStoreError
+from app.listings.models import (
+    FlatType,
+    Furnishing,
+    Listing,
+    ListingPhoto,
+    ListingStatus,
+    RoomType,
+)
 from app.locations.repository import find_city_by_name
 from app.profiles import models as profiles
 from scripts.seed_locations import seed_locations
@@ -113,6 +121,38 @@ def _new_lifestyle(session: Session, user: User) -> profiles.LifestylePreference
     )
 
 
+def add_listing(session: Session, lister: User, photos: int = 5, **changes: Any) -> Listing:
+    """A published listing in Malviya Nagar, Jaipur."""
+    now = utc_now()
+    jaipur = find_city_by_name(session, "Jaipur")
+    assert jaipur is not None
+    values: dict[str, Any] = {
+        "status": ListingStatus.ACTIVE,
+        "title": "Sunny room",
+        "locality_id": next(
+            place.id for place in jaipur.localities if place.name == "Malviya Nagar"
+        ),
+        "address": "Flat 12, Secret Street",
+        "rent": 9000,
+        "deposit": 18000,
+        "maintenance": 0,
+        "available_from": today_in_india(),
+        "room_type": RoomType.PRIVATE,
+        "flat_type": FlatType.TWO_BHK,
+        "furnishing": Furnishing.SEMI_FURNISHED,
+        "amenities": ["wifi"],
+        "house_rules": "No loud music",
+        "gender_preference": profiles.GenderPreference.ANY,
+        "listed_at": now,
+        "expires_at": now + timedelta(days=30),
+    }
+    listing = Listing(lister_id=lister.id, **{**values, **changes})
+    listing.photos = [ListingPhoto(photo_key=f"photo-{number}") for number in range(photos)]
+    session.add(listing)
+    session.commit()
+    return listing
+
+
 def add_admin(session: Session) -> User:
     admin = User(
         full_name="Admin",
@@ -132,11 +172,13 @@ class FakeFileStore:
 
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
+        self._saved_count = 0
         self.is_broken = False
 
     def save(self, image: bytes) -> str:
         self._require_working()
-        key = f"file-{len(self.files) + 1}"
+        self._saved_count += 1
+        key = f"file-{self._saved_count}"
         self.files[key] = image
         return key
 

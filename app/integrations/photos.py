@@ -1,10 +1,14 @@
 """What every form with a photo does with it."""
 
 import logging
+from collections.abc import Iterable
+from typing import Annotated
+
+from fastapi import BackgroundTasks, Depends
 
 from app.core.forms import FormError
 from app.core.images import InvalidImage, clean_image
-from app.integrations.image_store import ImageStore, ImageStoreError
+from app.integrations.image_store import ImageStore, ImageStoreDep, ImageStoreError
 
 logger = logging.getLogger(__name__)
 
@@ -26,3 +30,18 @@ def delete_photo_quietly(store: ImageStore, key: str) -> None:
         store.delete(key)
     except ImageStoreError as error:
         logger.warning("Could not delete photo %s: %s", key, error)
+
+
+class PhotoCleanup:
+    """Deletes files after the page is sent, because one call per photo adds up to seconds."""
+
+    def __init__(self, store: ImageStoreDep, tasks: BackgroundTasks) -> None:
+        self._store = store
+        self._tasks = tasks
+
+    def delete_later(self, keys: Iterable[str]) -> None:
+        for key in keys:
+            self._tasks.add_task(delete_photo_quietly, self._store, key)
+
+
+PhotoCleanupDep = Annotated[PhotoCleanup, Depends()]

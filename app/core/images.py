@@ -10,6 +10,7 @@ MAX_SIDE_PIXELS = 1600
 # Free hosting has 512 MB of memory, and an opened picture needs up to 4 bytes per pixel.
 MAX_DECODED_PIXELS = 25_000_000
 JPEG_QUALITY = 82
+TOO_MANY_PIXELS = "This photo has too many pixels. Choose a smaller one."
 
 
 class InvalidImage(Exception):
@@ -26,11 +27,15 @@ def clean_image(content: bytes) -> bytes:
 
 
 def _open(content: bytes) -> Image.Image:
-    image = Image.open(BytesIO(content), formats=ACCEPTED_FORMATS)
+    try:
+        image = Image.open(BytesIO(content), formats=ACCEPTED_FORMATS)
+    except Image.DecompressionBombError as error:
+        # Pillow has its own, higher limit and checks it first.
+        raise InvalidImage(TOO_MANY_PIXELS) from error
     # JPEG files can be read at a reduced size, which keeps big phone photos cheap.
     image.draft("RGB", (MAX_SIDE_PIXELS, MAX_SIDE_PIXELS))
     if image.width * image.height > MAX_DECODED_PIXELS:
-        raise InvalidImage("This photo has too many pixels. Choose a smaller one.")
+        raise InvalidImage(TOO_MANY_PIXELS)
     return image
 
 

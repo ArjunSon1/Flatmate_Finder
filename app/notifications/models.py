@@ -11,6 +11,10 @@ class NotificationKind(StrEnum):
     EMAIL_CODE = "email_code"
     ID_APPROVED = "id_approved"
     ID_REJECTED = "id_rejected"
+    REQUEST_RECEIVED = "request_received"
+    REQUEST_ACCEPTED = "request_accepted"
+    REQUEST_DECLINED = "request_declined"
+    REQUEST_CLOSED = "request_closed"
 
 
 class NotificationStatus(StrEnum):

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "forms.html" import id_badge, post_button, problem %}
+{% block title %}Requests · Flatmate Finder{% endblock %}
+
+{% macro contact_card(request) %}
+{% set contact = reveal_contact(current_user, request) %}
+{% if contact %}
+<div class="notice">
+  <p><strong>{{ contact.name }}</strong>: <a href="tel:+91{{ contact.phone }}">{{ contact.phone }}</a> (phone number not verified)</p>
+  <p><a href="{{ contact.whatsapp_url }}" rel="noreferrer">Chat on WhatsApp</a></p>
+  {% if contact.address %}<p>Address: {{ contact.address }}</p>
+  <p><strong>Never pay before visiting the flat in person.</strong></p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+<h1>Requests</h1>
+{{ problem("form-problem", problem_text) }}
+<section>
+  <h2>For your rooms</h2>
+  {% for request in received %}
+  <article class="card">
+    <h3>{% if request.status in ("pending", "accepted") %}<a href="/members/{{ request.seeker_id }}">{{ request.seeker.full_name }}</a>{% else %}{{ request.seeker.full_name }}{% endif %} for "{{ request.listing.title }}"</h3>
+    <p><span class="badge badge-muted">{{ request.status|label }}</span> {{ id_badge(request.seeker) }}</p>
+    {% if request.message %}<p class="keep-lines">{{ request.message }}</p>{% endif %}
+    {% if request.status == "pending" %}
+    <p class="hint">If you accept, this person sees your phone number and exact address, and you see their phone number.</p>
+    <div class="actions">
+      {{ post_button(csrf_token, "/requests/%d/accept"|format(request.id), "Accept") }}
+      {{ post_button(csrf_token, "/requests/%d/decline"|format(request.id), "Decline", "secondary") }}
+    </div>
+    {% endif %}
+    {{ contact_card(request) }}
+  </article>
+  {% else %}<p>Nobody has asked yet.</p>{% endfor %}
+</section>
+<section>
+  <h2>Sent by you</h2>
+  {% for request in sent %}
+  <article class="card">
+    <h3>{{ request.listing.title }}</h3>
+    <p><span class="badge badge-muted">{{ request.status|label }}</span></p>
+    {% if request.status == "pending" %}{{ post_button(csrf_token, "/requests/%d/withdraw"|format(request.id), "Withdraw", "secondary") }}{% endif %}
+    {% if request.status == "closed" %}<p>This room is no longer available.</p>{% endif %}
+    {{ contact_card(request) }}
+  </article>
+  {% else %}<p>You have not sent a request. <a href="/search">Find a room</a></p>{% endfor %}
+</section>
+{% endblock %}

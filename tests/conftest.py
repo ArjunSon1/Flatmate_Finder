@@ -104,5 +104,11 @@ def client(
 
 
 @pytest.fixture
+def other_visitor(client: TestClient) -> Visitor:
+    """A second browser, for pages that two people use together."""
+    return Visitor(TestClient(app, base_url="https://testserver"))
+
+
+@pytest.fixture
 def visitor(client: TestClient) -> Visitor:
     return Visitor(client)
