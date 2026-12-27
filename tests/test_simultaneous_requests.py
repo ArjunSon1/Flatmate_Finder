@@ -24,7 +24,9 @@ from app.models import (
     User,
 )
 from app.profiles.dependencies import Member
-from tests.helpers import SIGNUP_FIELDS, FakeFileStore, add_listing, add_member
+from app.requests.models import InterestRequest, RequestStatus
+from app.requests.service import InterestRequests, RequestRuleBroken
+from tests.helpers import SIGNUP_FIELDS, FakeEmailSender, FakeFileStore, add_listing, add_member
 
 
 @pytest.fixture(autouse=True)
@@ -73,12 +75,19 @@ def test_simultaneous_signups_create_one_account() -> None:
         assert session.scalar(select(func.count()).select_from(User)) == 1
 
 
+def _load_member(session: Session, user_id: int) -> Member:
+    return Member(
+        session.get_one(User, user_id),
+        session.get_one(Profile, user_id),
+        session.get_one(LifestylePreferences, user_id),
+    )
+
+
 def _publish(user_id: int, listing_id: int) -> bool:
     with Session(get_engine()) as session:
-        records = (User, Profile, LifestylePreferences)
-        member = Member(*(session.get_one(record, user_id) for record in records))
+        member = _load_member(session, user_id)
         try:
-            OwnListings(session, member, FakeFileStore()).publish(listing_id)
+            OwnListings(session, member, FakeFileStore(), FakeEmailSender()).publish(listing_id)
         except ListingRuleBroken:
             return False
         return True
@@ -95,3 +104,69 @@ def test_simultaneous_publishing_cannot_beat_the_limit() -> None:
     with Session(get_engine()) as session:
         active = select(func.count()).where(Listing.status == ListingStatus.ACTIVE)
         assert session.scalar(active) == 3
+
+
+def _send_request(user_id: int, listing_id: int) -> bool:
+    with Session(get_engine()) as session:
+        requests = InterestRequests(session, _load_member(session, user_id), FakeEmailSender())
+        try:
+            requests.send(listing_id, "")
+        except RequestRuleBroken:
+            return False
+        return True
+
+
+def _add_rooms_and_seeker(count: int) -> tuple[int, list[int]]:
+    with Session(get_engine()) as session:
+        lister = add_member(session, "lister@example.com")
+        rooms = [add_listing(session, lister).id for _ in range(count)]
+        return add_member(session, "seeker@example.com").id, rooms
+
+
+def test_simultaneous_requests_cannot_beat_the_daily_limit() -> None:
+    seeker_id, rooms = _add_rooms_and_seeker(14)
+    with ThreadPoolExecutor(5) as pool:
+        sent = list(pool.map(lambda room: _send_request(seeker_id, room), rooms))
+    assert sent.count(True) == 10
+
+
+def test_double_click_sends_one_request() -> None:
+    seeker_id, (room,) = _add_rooms_and_seeker(1)
+    with ThreadPoolExecutor(5) as pool:
+        sent = list(pool.map(lambda _: _send_request(seeker_id, room), range(5)))
+    assert sent.count(True) == 1
+
+
+def _accept(request_id: int, lister_id: int) -> bool:
+    with Session(get_engine()) as session:
+        requests = InterestRequests(session, _load_member(session, lister_id), FakeEmailSender())
+        try:
+            requests.accept(request_id)
+        except RequestRuleBroken:
+            return False
+        return True
+
+
+def _withdraw(request_id: int, seeker_id: int) -> bool:
+    with Session(get_engine()) as session:
+        requests = InterestRequests(session, _load_member(session, seeker_id), FakeEmailSender())
+        try:
+            requests.withdraw(request_id)
+        except RequestRuleBroken:
+            return False
+        return True
+
+
+def test_accept_and_withdraw_at_once_have_one_winner() -> None:
+    seeker_id, (room,) = _add_rooms_and_seeker(1)
+    _send_request(seeker_id, room)
+    with Session(get_engine()) as session:
+        request = session.scalars(select(InterestRequest)).one()
+        request_id, lister_id = request.id, request.listing.lister_id
+    with ThreadPoolExecutor(2) as pool:
+        accepted = pool.submit(_accept, request_id, lister_id)
+        withdrawn = pool.submit(_withdraw, request_id, seeker_id)
+    assert accepted.result() != withdrawn.result()
+    with Session(get_engine()) as session:
+        status = session.get_one(InterestRequest, request_id).status
+    assert status is (RequestStatus.ACCEPTED if accepted.result() else RequestStatus.WITHDRAWN)

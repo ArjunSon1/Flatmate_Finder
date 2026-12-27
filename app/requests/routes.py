@@ -1,0 +1,92 @@
+from fastapi import APIRouter, Request, Response, status
+from fastapi.responses import HTMLResponse
+
+from app.core.database import DbSession
+from app.core.forms import TextFields
+from app.core.templating import redirect_to, templates
+from app.profiles.dependencies import CurrentMember
+from app.requests.contact import reveal_contact
+from app.requests.service import (
+    MAX_MESSAGE_LENGTH,
+    InterestRequests,
+    InterestRequestsDep,
+    RequestRuleBroken,
+)
+from app.search.service import get_room
+
+router = APIRouter(default_response_class=HTMLResponse)
+
+
+@router.get("/rooms/{listing_id}")
+def show_room(
+    listing_id: int,
+    request: Request,
+    session: DbSession,
+    member: CurrentMember,
+    requests: InterestRequestsDep,
+) -> Response:
+    context = {
+        "scored": get_room(session, member, listing_id),
+        "reason_against_request": requests.find_reason_against_new(listing_id),
+        "max_message_length": MAX_MESSAGE_LENGTH,
+    }
+    return templates.TemplateResponse(request, "search/room.html", context)
+
+
+@router.post("/rooms/{listing_id}/request")
+def send_request(
+    listing_id: int, request: Request, requests: InterestRequestsDep, fields: TextFields
+) -> Response:
+    try:
+        requests.send(listing_id, fields.get("message", ""))
+    except RequestRuleBroken as error:
+        return _render_requests(request, requests, str(error))
+    return redirect_to("/requests")
+
+
+@router.get("/requests")
+def show_requests(request: Request, requests: InterestRequestsDep) -> Response:
+    requests.close_stale()
+    return _render_requests(request, requests)
+
+
+@router.post("/requests/{request_id}/accept")
+def accept(request_id: int, request: Request, requests: InterestRequestsDep) -> Response:
+    try:
+        requests.accept(request_id)
+    except RequestRuleBroken as error:
+        return _render_requests(request, requests, str(error))
+    return redirect_to("/requests")
+
+
+@router.post("/requests/{request_id}/decline")
+def decline(request_id: int, request: Request, requests: InterestRequestsDep) -> Response:
+    try:
+        requests.decline(request_id)
+    except RequestRuleBroken as error:
+        return _render_requests(request, requests, str(error))
+    return redirect_to("/requests")
+
+
+@router.post("/requests/{request_id}/withdraw")
+def withdraw(request_id: int, request: Request, requests: InterestRequestsDep) -> Response:
+    try:
+        requests.withdraw(request_id)
+    except RequestRuleBroken as error:
+        return _render_requests(request, requests, str(error))
+    return redirect_to("/requests")
+
+
+def _render_requests(
+    request: Request, requests: InterestRequests, problem_text: str = ""
+) -> Response:
+    context = {
+        "received": requests.list_received(),
+        "sent": requests.list_sent(),
+        "reveal_contact": reveal_contact,
+        "problem_text": problem_text,
+    }
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT if problem_text else status.HTTP_200_OK
+    return templates.TemplateResponse(
+        request, "requests/requests.html", context, status_code=status_code
+    )

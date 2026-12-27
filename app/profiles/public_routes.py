@@ -7,6 +7,7 @@ from app.core.error_pages import NotFound
 from app.core.templating import templates
 from app.profiles.dependencies import CurrentMember, Member
 from app.profiles.models import Profile
+from app.requests.repository import are_connected
 from app.search.repository import has_visible_room
 
 router = APIRouter(default_response_class=HTMLResponse)
@@ -24,4 +25,8 @@ def show_member(
 
 def _can_see(session: Session, viewer: Member, user_id: int) -> bool:
     """Needs a reason to look. Otherwise anyone could count through every member's profile."""
-    return user_id == viewer.user.id or has_visible_room(session, viewer, user_id)
+    return (
+        user_id == viewer.user.id
+        or has_visible_room(session, viewer, user_id)
+        or are_connected(session, viewer.user.id, user_id)
+    )

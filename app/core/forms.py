@@ -74,8 +74,9 @@ async def _read_image(upload: UploadFile | str | None) -> bytes | None:
 
 
 def _clean(value: str) -> str:
-    # PostgreSQL text cannot hold this character.
-    return value.replace("\x00", "")
+    # PostgreSQL text cannot hold the first one. Browsers send line ends as two characters but
+    # count them as one, so a text at the length limit would look too long.
+    return value.replace("\x00", "").replace("\r\n", "\n")
 
 
 def validate_form[Form: BaseModel](form_type: type[Form], fields: Mapping[str, Any]) -> Form:

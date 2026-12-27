@@ -9,6 +9,7 @@ from app.core.clock import today_in_india, utc_now
 from app.core.database import DbSession
 from app.core.error_pages import NotFound
 from app.core.forms import FormError, Submission, validate_form
+from app.integrations.email import EmailSenderDep
 from app.integrations.image_store import ImageStoreDep
 from app.integrations.photos import save_photo
 from app.listings import repository
@@ -16,6 +17,8 @@ from app.listings.forms import ListingForm, ResidentForm
 from app.listings.models import Listing, ListingPhoto, ListingResident, ListingStatus
 from app.locations.repository import find_active_locality
 from app.profiles.dependencies import CurrentMember
+from app.requests.closing import tell_seekers_about_closing
+from app.requests.repository import close_pending_for_listing
 
 MIN_PHOTOS = 5
 MAX_PHOTOS = 10
@@ -31,10 +34,17 @@ class ListingRuleBroken(Exception):
 class OwnListings:
     """Everything a lister can do. Each change locks the listing, so two tabs cannot clash."""
 
-    def __init__(self, session: DbSession, member: CurrentMember, store: ImageStoreDep) -> None:
+    def __init__(
+        self,
+        session: DbSession,
+        member: CurrentMember,
+        store: ImageStoreDep,
+        email_sender: EmailSenderDep,
+    ) -> None:
         self._session = session
         self._user = member.user
         self._store = store
+        self._email_sender = email_sender
 
     def list_all(self) -> Sequence[Listing]:
         return repository.list_own_listings(self._session, self._user)
@@ -147,19 +157,23 @@ class OwnListings:
         listing = self.get(listing_id)
         if listing.status is ListingStatus.DRAFT:
             raise ListingRuleBroken("Publish this listing first, or delete it.")
-        listing.status = ListingStatus.FILLED
-        self._session.commit()
+        self._end(listing, ListingStatus.FILLED)
 
     def delete(self, listing_id: int) -> list[str]:
         """Keeps the record for past requests. Returns the keys of all its photos."""
         listing = self.get(listing_id)
         photo_keys = [photo.photo_key for photo in listing.photos]
         photo_keys += [resident.photo_key for resident in listing.residents]
-        listing.status = ListingStatus.DELETED
         listing.photos.clear()
         listing.residents.clear()
-        self._session.commit()
+        self._end(listing, ListingStatus.DELETED)
         return photo_keys
+
+    def _end(self, listing: Listing, status: ListingStatus) -> None:
+        listing.status = status
+        closed = close_pending_for_listing(self._session, listing)
+        self._session.commit()
+        tell_seekers_about_closing(self._session, self._email_sender, closed)
 
 
 OwnListingsDep = Annotated[OwnListings, Depends()]

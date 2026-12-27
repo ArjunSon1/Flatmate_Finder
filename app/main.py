@@ -22,6 +22,7 @@ from app.listings.routes import router as listings_router
 from app.profiles.dependencies import LifestyleRequired, ProfileRequired
 from app.profiles.public_routes import router as public_profiles_router
 from app.profiles.routes import router as profiles_router
+from app.requests.routes import router as requests_router
 from app.search.routes import router as search_router
 from app.verification.routes import router as verification_router
 
@@ -37,6 +38,7 @@ ROUTERS = [
     listings_router,
     search_router,
     public_profiles_router,
+    requests_router,
     admin_router,
 ]
 

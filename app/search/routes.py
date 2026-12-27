@@ -10,7 +10,7 @@ from app.listings import models as listing_options
 from app.locations.repository import list_active_cities
 from app.profiles.dependencies import CurrentMember
 from app.search.forms import SearchForm, Sort
-from app.search.service import ResultPage, default_filters, get_room, search_rooms
+from app.search.service import ResultPage, default_filters, search_rooms
 
 router = APIRouter(default_response_class=HTMLResponse)
 
@@ -45,11 +45,3 @@ def _read_filters(request: Request) -> dict[str, Any]:
         return {}
     lists = {name: query.getlist(name) for name in ("locality_ids", "amenities")}
     return {**query, **lists}
-
-
-@router.get("/rooms/{listing_id}")
-def show_room(
-    listing_id: int, request: Request, session: DbSession, member: CurrentMember
-) -> Response:
-    context = {"scored": get_room(session, member, listing_id)}
-    return templates.TemplateResponse(request, "search/room.html", context)
