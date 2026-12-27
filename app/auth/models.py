@@ -12,6 +12,15 @@ class Role(StrEnum):
     ADMIN = "admin"
 
 
+class VerificationStatus(StrEnum):
+    """Controls the "ID verified" badge only. An ID is never needed to use the site."""
+
+    UNVERIFIED = "unverified"
+    PENDING = "pending"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+
+
 class OtpChannel(StrEnum):
     EMAIL = "email"
     PHONE = "phone"
@@ -32,7 +41,20 @@ class User(Base):
     role: Mapped[Role] = mapped_column(text_enum(Role), default=Role.MEMBER)
     is_active: Mapped[bool] = mapped_column(default=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_status: Mapped[VerificationStatus] = mapped_column(
+        text_enum(VerificationStatus),
+        default=VerificationStatus.UNVERIFIED,
+        server_default=VerificationStatus.UNVERIFIED,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    @property
+    def is_id_verified(self) -> bool:
+        return self.verification_status is VerificationStatus.VERIFIED
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role is Role.ADMIN
 
     @property
     def has_verified_email(self) -> bool:

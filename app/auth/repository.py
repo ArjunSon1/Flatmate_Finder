@@ -11,8 +11,8 @@ def find_user_by_email(session: Session, email: str) -> User | None:
 
 
 def lock_user(session: Session, user: User) -> None:
-    """Makes other requests that lock the same user wait until this one commits."""
-    session.execute(select(User.id).where(User.id == user.id).with_for_update())
+    """Makes other requests that lock the same user wait, then reads what they changed."""
+    session.refresh(user, with_for_update=True)
 
 
 def find_user_by_live_login(session: Session, token_hash: str, now: datetime) -> User | None:
@@ -29,6 +29,10 @@ def find_user_by_live_login(session: Session, token_hash: str, now: datetime) ->
 
 def delete_login(session: Session, token_hash: str) -> None:
     session.execute(delete(LoginSession).where(LoginSession.token_hash == token_hash))
+
+
+def delete_all_logins(session: Session, user: User) -> None:
+    session.execute(delete(LoginSession).where(LoginSession.user_id == user.id))
 
 
 def delete_expired_logins(session: Session, user: User, now: datetime) -> None:

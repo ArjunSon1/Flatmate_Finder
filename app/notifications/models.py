@@ -9,6 +9,8 @@ from app.core.database import Base, text_enum
 
 class NotificationKind(StrEnum):
     EMAIL_CODE = "email_code"
+    ID_APPROVED = "id_approved"
+    ID_REJECTED = "id_rejected"
 
 
 class NotificationStatus(StrEnum):
@@ -17,7 +19,11 @@ class NotificationStatus(StrEnum):
 
 
 class NotificationLog(Base):
-    """What was sent and whether it worked. Never the text, because it can hold login codes."""
+    """What was sent and whether it worked.
+
+    The text is kept only while an event email waits for another try. It is never kept for login
+    codes.
+    """
 
     __tablename__ = "notifications_log"
 
@@ -26,6 +32,9 @@ class NotificationLog(Base):
     kind: Mapped[NotificationKind] = mapped_column(text_enum(NotificationKind))
     status: Mapped[NotificationStatus] = mapped_column(text_enum(NotificationStatus))
     error: Mapped[str] = mapped_column(Text, default="")
+    subject: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    attempts: Mapped[int] = mapped_column(default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

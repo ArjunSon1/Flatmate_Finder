@@ -38,6 +38,8 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 
 The invite code is `local-invite`. The email code is printed in the terminal that runs the app.
 
+Create a local admin with `uv run python -m scripts.seed_admin`. It uses the values in `.env`.
+
 ## Deploy
 
 `render.yaml` describes the Render service. Migrations run each time the service starts.
@@ -45,9 +47,11 @@ Enter these in Render's dashboard, never in this repo:
 
 | Setting | Value |
 |---|---|
-| `DATABASE_URL` | The Neon connection string |
+| `DATABASE_URL` | The Neon connection string. Use the direct one, without `-pooler` in its name: the app keeps its own small pool |
 | `SECRET_KEY` | Render generates it. If it is missing, use at least 32 random characters |
 | `INVITE_CODE` | At least 8 characters. Change it any time to stop new signups with the old one |
+| `IMAGE_STORE`, `ID_STORE` and their keys | See [docs/storage-setup.md](docs/storage-setup.md) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin account at the next start. At least 10 characters. Remove the password afterwards |
 | `EMAIL_PROVIDER` and the email keys | See [docs/email-setup.md](docs/email-setup.md). Use `disabled` until email is ready |
 
 ## Code style

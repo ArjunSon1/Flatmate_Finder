@@ -17,9 +17,19 @@ class EmailProvider(StrEnum):
     BREVO = "brevo"
 
 
-SETTINGS_NEEDED_BY_PROVIDER = {
-    EmailProvider.DISABLED: (),
-    EmailProvider.CONSOLE: (),
+class ImageStoreProvider(StrEnum):
+    DISABLED = "disabled"
+    LOCAL = "local"
+    CLOUDINARY = "cloudinary"
+
+
+class IdStoreProvider(StrEnum):
+    DISABLED = "disabled"
+    LOCAL = "local"
+    SUPABASE = "supabase"
+
+
+SETTINGS_NEEDED_BY_PROVIDER: dict[str, tuple[str, ...]] = {
     EmailProvider.GMAIL: (
         "email_from",
         "gmail_client_id",
@@ -27,6 +37,12 @@ SETTINGS_NEEDED_BY_PROVIDER = {
         "gmail_refresh_token",
     ),
     EmailProvider.BREVO: ("email_from", "brevo_api_key"),
+    ImageStoreProvider.CLOUDINARY: (
+        "cloudinary_cloud_name",
+        "cloudinary_api_key",
+        "cloudinary_api_secret",
+    ),
+    IdStoreProvider.SUPABASE: ("supabase_url", "supabase_secret_key"),
 }
 
 
@@ -47,6 +63,23 @@ class Settings(BaseSettings):
     gmail_refresh_token: SecretStr = SecretStr("")
     brevo_api_key: SecretStr = SecretStr("")
 
+    image_store: ImageStoreProvider = ImageStoreProvider.DISABLED
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: SecretStr = SecretStr("")
+
+    # Disabled turns ID upload off. Badges that were already given stay.
+    id_store: IdStoreProvider = IdStoreProvider.DISABLED
+    supabase_url: str = ""
+    supabase_secret_key: SecretStr = SecretStr("")
+    supabase_id_bucket: str = "id-files"
+    # Keeping Aadhaar copies has legal conditions. Get advice before switching this on.
+    is_aadhaar_accepted: bool = False
+
+    # Only scripts/seed_admin.py reads these.
+    admin_email: str = ""
+    admin_password: SecretStr = SecretStr("")
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, value: str) -> str:
@@ -58,16 +91,21 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_provider_settings(self) -> "Settings":
-        needed = SETTINGS_NEEDED_BY_PROVIDER[self.email_provider]
-        missing = [name.upper() for name in needed if not getattr(self, name)]
-        if missing:
-            raise ValueError(f"EMAIL_PROVIDER={self.email_provider} needs {', '.join(missing)}")
+        for provider in (self.email_provider, self.image_store, self.id_store):
+            needed = SETTINGS_NEEDED_BY_PROVIDER.get(provider, ())
+            missing = [name.upper() for name in needed if not getattr(self, name)]
+            if missing:
+                raise ValueError(f"The provider {provider} needs {', '.join(missing)}")
         return self
 
     @model_validator(mode="after")
-    def keep_codes_out_of_production_logs(self) -> "Settings":
-        if self.is_production and self.email_provider is EmailProvider.CONSOLE:
+    def keep_local_providers_out_of_production(self) -> "Settings":
+        if not self.is_production:
+            return self
+        if self.email_provider is EmailProvider.CONSOLE:
             raise ValueError("EMAIL_PROVIDER=console prints login codes. Use it only locally.")
+        if "local" in (self.image_store, self.id_store):
+            raise ValueError("The host wipes its disk. Use local file stores only locally.")
         return self
 
     @property

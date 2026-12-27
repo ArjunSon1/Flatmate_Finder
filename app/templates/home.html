@@ -1,6 +1,31 @@
 {% extends "base.html" %}
+{% from "forms.html" import id_badge %}
 {% block title %}Home · Flatmate Finder{% endblock %}
 {% block content %}
 <h1>Hello, {{ current_user.full_name }}</h1>
-<p>Your email is verified.</p>
+{% if current_user.is_admin %}
+<p><a href="/admin/verifications">Review uploaded IDs</a></p>
+{% else %}
+{% if not has_profile or not has_lifestyle %}
+<section class="card">
+  <h2>Finish setting up</h2>
+  <p>You can list a room or contact people after these two steps.</p>
+  <ol>
+    <li>{% if has_profile %}Profile: done{% else %}<a href="/profile">Complete your profile</a>{% endif %}</li>
+    <li>{% if has_lifestyle %}Lifestyle: done{% else %}<a href="/lifestyle">Answer the lifestyle questions</a>{% endif %}</li>
+  </ol>
+</section>
+{% endif %}
+<section class="card">
+  <h2>Your account</h2>
+  <p>{{ id_badge(current_user) }}
+    {% if current_user.verification_status == "pending" %}An admin is checking your ID.{% endif %}</p>
+  <ul>
+    {% if has_profile and has_lifestyle and is_id_upload_open and not current_user.is_id_verified %}<li><a href="/verify-id">ID verification (optional)</a></li>{% endif %}
+    <li><a href="/profile">Edit profile</a></li>
+    <li><a href="/lifestyle">Edit lifestyle answers</a></li>
+    <li><a href="/change-password">Change password</a></li>
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

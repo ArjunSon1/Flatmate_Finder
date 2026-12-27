@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "forms.html" import csrf_field, problem, select_field, text_field %}
+{% block title %}Your lifestyle · Flatmate Finder{% endblock %}
+{% block content %}
+<section class="card medium">
+  <h1>Your lifestyle</h1>
+  <p>We compare these answers with other members to work out your match score.</p>
+  <form method="post" action="/lifestyle">
+    {{ csrf_field(csrf_token) }}
+    {{ select_field("food", "Food", options.FoodHabit, fields.food, messages.food) }}
+    {{ select_field("smoking", "Do you smoke?", options.Smoking, fields.smoking, messages.smoking) }}
+    {{ select_field("drinking", "Do you drink?", options.Drinking, fields.drinking, messages.drinking) }}
+    {{ select_field("sleep", "Sleep schedule", options.SleepSchedule, fields.sleep, messages.sleep) }}
+    {{ text_field("cleanliness", "Cleanliness", messages.cleanliness, "From 1 (relaxed) to 5 (very tidy).", value=fields.cleanliness, type="number", min=1, max=5) }}
+    {{ select_field("guests", "Overnight guests", options.GuestRule, fields.guests, messages.guests) }}
+    {{ select_field("pets", "Pets", options.PetRule, fields.pets, messages.pets) }}
+    {{ select_field("preferred_gender", "Preferred flatmate gender", options.GenderPreference, fields.preferred_gender, messages.preferred_gender) }}
+    <p class="hint">Members whose gender is "Other" match only with people who choose "Any" here. We plan to improve this.</p>
+    <h2>The room you want</h2>
+    {{ text_field("budget_min", "Lowest monthly rent (₹)", messages.budget_min, "Rooms below this amount are hidden too.", value=fields.budget_min, type="number", min=0) }}
+    {{ text_field("budget_max", "Highest monthly rent (₹)", messages.budget_max, value=fields.budget_max, type="number", min=0) }}
+    <div class="field">
+      <label for="city_id">City</label>
+      <select id="city_id" name="city_id" required>
+        <option value="">Choose</option>
+        {% for city in cities %}<option value="{{ city.id }}"{% if city.id|string == fields.city_id|string %} selected{% endif %}>{{ city.name }}</option>{% endfor %}
+      </select>
+      {{ problem("city_id-problem", messages.city_id) }}
+    </div>
+    {% set chosen = (fields.locality_ids or [])|map("string")|list %}
+    {% for city in cities %}
+    <fieldset class="field">
+      <legend>Localities in {{ city.name }} (optional)</legend>
+      <div class="options">
+        {% for locality in city.localities %}
+        <label class="option"><input type="checkbox" name="locality_ids" value="{{ locality.id }}"{% if locality.id|string in chosen %} checked{% endif %}> {{ locality.name }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    {{ problem("locality_ids-problem", messages.locality_ids) }}
+    <button>Save answers</button>
+  </form>
+</section>
+{% endblock %}

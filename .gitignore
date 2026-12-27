@@ -11,3 +11,9 @@ __pycache__/
 .idea/
 .vscode/
 test-results/
+
+# Photos and sample IDs saved by the local stores
+var/
+
+# Which Neon project this computer is linked to
+.neon

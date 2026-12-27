@@ -39,3 +39,23 @@ a { color: var(--accent); }
 button { min-height: 2.75rem; padding: 0.5rem 1.25rem; font: inherit; font-weight: 600; color: var(--surface); background: var(--accent); border: 1px solid var(--accent); border-radius: 0.5rem; cursor: pointer; }
 button.secondary { margin-top: 1rem; color: var(--accent); background: var(--surface); }
 button.link-button { min-height: 0; padding: 0; font-weight: 400; color: var(--accent); background: none; border: 0; text-decoration: underline; }
+.medium { max-width: 40rem; margin: 0 auto; }
+.card + .card, .card + h2 { margin-top: 1rem; }
+.card h2:first-child { margin-top: 0; }
+.field select, .field textarea { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--muted); border-radius: 0.5rem; }
+.field select[aria-invalid], .field textarea[aria-invalid] { border-color: var(--problem); }
+fieldset.field { margin-inline: 0; padding: 0; border: 0; }
+fieldset.field legend { padding: 0; font-weight: 600; }
+.options { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.field label.option { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; }
+.field .option input { width: 1.25rem; min-height: 0; height: 1.25rem; margin: 0; }
+.notice { padding: 0.75rem 1rem; background: var(--page); border-left: 4px solid var(--accent); }
+.badge { display: inline-block; padding: 0.125rem 0.625rem; font-size: 0.875rem; font-weight: 600; color: var(--surface); background: var(--accent); border: 1px solid var(--accent); border-radius: 1rem; }
+.badge-muted { color: var(--muted); background: var(--surface); border-color: var(--muted); }
+.avatar { width: 6rem; height: 6rem; object-fit: cover; border-radius: 50%; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.compare figure { margin: 0; }
+.compare img { max-width: 100%; max-height: 24rem; }
