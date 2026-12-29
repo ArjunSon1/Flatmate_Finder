@@ -13,18 +13,15 @@ from app.auth.passwords import (
     spend_time_of_a_password_check,
 )
 from app.core.rate_limits import RateLimit, count_attempt
-from app.core.settings import get_settings
-from app.core.tokens import is_same_secret
 
 LOGINS_PER_EMAIL = RateLimit("login", max_attempts=10, window=timedelta(minutes=15))
+# Anyone may sign up and every signup sends an email, so this protects the email quota.
+# Counted for the whole site, because a visitor's address can be faked.
+SIGNUPS = RateLimit("signup", max_attempts=20, window=timedelta(hours=1))
 PASSWORD_CHANGES = RateLimit("change_password", max_attempts=10, window=timedelta(minutes=15))
 
 
 class SignupRejected(Exception):
-    pass
-
-
-class WrongInviteCode(SignupRejected):
     pass
 
 
@@ -47,7 +44,7 @@ DUPLICATE_ERRORS = {
 
 
 def create_account(session: Session, form: SignupForm) -> User:
-    _require_invite_code(form.invite_code)
+    count_attempt(session, SIGNUPS, "site")
     user = User(
         full_name=form.full_name,
         email=form.email,
@@ -57,11 +54,6 @@ def create_account(session: Session, form: SignupForm) -> User:
     session.add(user)
     _commit_new_user(session)
     return user
-
-
-def _require_invite_code(submitted_code: str) -> None:
-    if not is_same_secret(submitted_code, get_settings().invite_code.get_secret_value()):
-        raise WrongInviteCode
 
 
 def _commit_new_user(session: Session) -> None:

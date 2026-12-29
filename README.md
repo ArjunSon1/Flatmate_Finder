@@ -122,7 +122,9 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 
 ## Sign up locally
 
-The invite code is `local-invite`. The email code is printed in the terminal that runs the app.
+Anyone can sign up, up to 20 new accounts an hour for the whole site.
+
+The email code is printed in the terminal that runs the app.
 
 The local admin logs in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`.
 
@@ -135,15 +137,9 @@ Enter these in Render's dashboard, never in this repo:
 |---|---|
 | `DATABASE_URL` | The Neon connection string. Use the direct one, without `-pooler` in its name: the app keeps its own small pool |
 | `SECRET_KEY` | Render generates it. If it is missing, use at least 32 random characters |
-| `INVITE_CODE` | At least 8 characters. Change it any time to stop new signups with the old one |
 | `IMAGE_STORE`, `ID_STORE` and their keys | See [docs/storage-setup.md](docs/storage-setup.md) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin account at the next start. At least 8 characters. Remove the password afterwards |
 | `EMAIL_PROVIDER` and the email keys | See [docs/email-setup.md](docs/email-setup.md). Use `disabled` until email is ready |
-
-### Change the invite code
-
-Change `INVITE_CODE` on the service's Environment page in Render and save. The service restarts,
-and the old code stops working. Existing members are not affected.
 
 ### Good to know
 

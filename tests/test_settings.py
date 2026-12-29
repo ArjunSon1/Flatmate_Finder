@@ -6,7 +6,7 @@ from app.core.settings import Settings
 
 def _settings(**changes: str) -> Settings:
     required = {"database_url": "postgresql://unused", "secret_key": "x" * 32}
-    return Settings(**{**required, "invite_code": "x" * 8, **changes})
+    return Settings(**{**required, **changes})
 
 
 @pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg"])
@@ -19,7 +19,6 @@ def test_database_url_always_uses_psycopg(scheme: str) -> None:
     ("changes", "problem"),
     [
         ({"secret_key": "x" * 31}, "at least 32"),
-        ({"invite_code": "x" * 7}, "at least 8"),
         ({"email_provider": "gmail"}, "GMAIL_REFRESH_TOKEN"),
         ({"email_provider": "brevo"}, "BREVO_API_KEY"),
         ({"email_provider": "console", "environment": "production"}, "only locally"),

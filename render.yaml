@@ -22,8 +22,6 @@ services:
         value: production
       - key: SECRET_KEY
         generateValue: true
-      - key: INVITE_CODE
-        sync: false
       # disabled, gmail or brevo. See docs/email-setup.md
       - key: EMAIL_PROVIDER
         sync: false

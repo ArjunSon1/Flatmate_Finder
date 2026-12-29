@@ -2,6 +2,8 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth.accounts import SIGNUPS
+from app.core.rate_limits import count_attempt
 from app.models import NotificationLog, User
 from app.notifications.models import NotificationStatus
 from tests.helpers import PASSWORD, SIGNUP_FIELDS, FakeEmailSender, Visitor
@@ -21,10 +23,14 @@ def test_signup_emails_a_code(visitor: Visitor, emails: FakeEmailSender) -> None
     assert len(emails.latest_code()) == 6
 
 
-def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> None:
-    page = visitor.sign_up(invite_code="guess")
-    assert "This invite code is not right." in page.text
-    assert _count_users(session) == 0
+@pytest.mark.parametrize(("earlier_signups", "accounts"), [(19, 1), (20, 0)])
+def test_site_accepts_twenty_signups_an_hour(
+    visitor: Visitor, session: Session, earlier_signups: int, accounts: int
+) -> None:
+    for _ in range(earlier_signups):
+        count_attempt(session, SIGNUPS, "site")
+    visitor.sign_up()
+    assert _count_users(session) == accounts
 
 
 def test_eight_character_password_is_enough(visitor: Visitor) -> None:

@@ -52,7 +52,6 @@ class Settings(BaseSettings):
 
     database_url: str
     secret_key: SecretStr = Field(min_length=32)
-    invite_code: SecretStr = Field(min_length=8)
     # Production is the default, so forgetting this setting can never weaken cookies.
     environment: Environment = Environment.PRODUCTION
 

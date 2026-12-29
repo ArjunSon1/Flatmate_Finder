@@ -17,7 +17,6 @@ from app.integrations.email import EmailDeliveryError, EmailSender, EmailSenderD
 router = APIRouter(default_response_class=HTMLResponse)
 
 SIGNUP_MESSAGES: dict[type[accounts.SignupRejected], dict[str, str]] = {
-    accounts.WrongInviteCode: {"invite_code": "This invite code is not right."},
     accounts.EmailAlreadyRegistered: {
         "email": "This email already has an account. Log in instead."
     },
@@ -42,6 +41,9 @@ def sign_up(
         return render_invalid_form(request, "auth/signup.html", fields, error.messages)
     except accounts.SignupRejected as error:
         messages = SIGNUP_MESSAGES[type(error)]
+        return render_invalid_form(request, "auth/signup.html", fields, messages)
+    except RateLimitExceeded:
+        messages = {"form": "Too many new accounts just now. Try again in an hour."}
         return render_invalid_form(request, "auth/signup.html", fields, messages)
 
     code_was_sent = _send_first_code(session, email_sender, user)

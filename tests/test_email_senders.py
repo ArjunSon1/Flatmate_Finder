@@ -17,7 +17,6 @@ def _sender(provider: EmailProvider, handler: Handler) -> EmailSender:
     settings = Settings(
         database_url="postgresql://unused",
         secret_key="x" * 32,
-        invite_code="x" * 8,
         email_provider=provider,
         email_from="app@example.com",
         gmail_client_id="id",

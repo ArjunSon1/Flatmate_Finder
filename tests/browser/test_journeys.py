@@ -47,7 +47,6 @@ def _sign_up(page: Page, site: Site) -> None:
     page.get_by_label("Email").fill("nina@example.com")
     page.get_by_label("Mobile number").fill("9812345678")
     page.get_by_label("Password").fill(PASSWORD)
-    page.get_by_label("Invite code").fill("test-invite")
     page.get_by_role("button", name="Create account").click()
 
     page.get_by_label("Code").fill(site.latest_email_code())
