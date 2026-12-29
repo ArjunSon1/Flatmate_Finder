@@ -27,6 +27,10 @@ def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> No
     assert _count_users(session) == 0
 
 
+def test_eight_character_password_is_enough(visitor: Visitor) -> None:
+    assert visitor.sign_up(password="x" * 8).url.path == "/verify-email"
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
@@ -34,7 +38,7 @@ def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> No
         ("email", "asha@", "Enter a valid email address."),
         ("phone", "1234567890", "Enter a 10-digit Indian mobile number."),
         ("phone", "987654321", "Enter a 10-digit Indian mobile number."),
-        ("password", "x" * 9, "Use at least 10 characters."),
+        ("password", "x" * 7, "Use at least 8 characters."),
         ("password", "x" * 129, "Use at most 128 characters."),
     ],
 )
