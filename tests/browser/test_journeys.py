@@ -162,8 +162,10 @@ def test_guest_logs_in_only_to_contact_a_lister(page: Page) -> None:
         add_member(session, "guest@example.com", phone="9000000004")
 
     page.goto("/")
-    page.get_by_role("button", name="Next photo").click()
-    page.wait_for_function("document.querySelector('.slides').scrollLeft > 0")
+    # Other journeys leave rooms behind, so look inside this room's card only.
+    card = page.get_by_role("listitem").filter(has_text="Room for a guest")
+    card.get_by_role("button", name="Next photo").click()
+    expect(card.get_by_role("img", name="Photo 2 of 5")).to_be_in_viewport()
     page.get_by_role("link", name="Room for a guest").click()
     page.get_by_role("link", name="Log in to contact").click()
     page.get_by_label("Email").fill("guest@example.com")
