@@ -286,8 +286,8 @@ def test_member_page_needs_a_visible_room(
     assert "Leela Lister, " in visitor.open(f"/members/{lister.id}").text
 
 
-@pytest.mark.parametrize("path", ["/rooms/1", "/members/1"])
-def test_rooms_and_members_need_a_login(visitor: Visitor, path: str) -> None:
+@pytest.mark.parametrize("path", ["/members/1", "/requests"])
+def test_members_and_requests_need_a_login(visitor: Visitor, path: str) -> None:
     assert visitor.open(path).url.path == "/login"
 
 
@@ -318,3 +318,16 @@ def test_guest_is_offered_only_active_cities(client: TestClient, session: Sessio
 def test_old_search_address_keeps_its_filters(client: TestClient) -> None:
     page = client.get("/search?sort=newest")
     assert (page.url.path, page.url.query) == ("/", b"sort=newest")
+
+
+def test_guest_sees_a_room_but_not_the_people_in_it(
+    visitor: Visitor, session: Session, lister: User
+) -> None:
+    listing = add_listing(session, lister)
+    _add_resident(session, listing, Gender.MALE)
+    page = visitor.open(f"/rooms/{listing.id}")
+    assert page.status_code == 200
+    assert "No loud music" in page.text
+    assert f"/login?next=/rooms/{listing.id}" in page.text
+    for private in ("Leela Lister", "Dev,", "/members/", listing.address, lister.phone):
+        assert private not in page.text

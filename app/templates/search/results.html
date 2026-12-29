@@ -66,6 +66,11 @@
     <p>{{ listing.locality.name }}, {{ listing.locality.city.name }}</p>
     <p>{{ listing.room_type|label }} room, {{ listing.flat_type|label }}</p>
     <p class="hint">{{ "ID verified" if listing.lister.is_id_verified else "ID not verified" }}</p>
+    {% if not current_user %}
+    <p class="contact"><a class="button" href="/login?next=/rooms/{{ listing.id }}">Contact</a></p>
+    {% elif not current_user.is_admin %}
+    <p class="contact"><a class="button" href="/rooms/{{ listing.id }}#contact">Contact</a></p>
+    {% endif %}
   </li>
   {% endfor %}
 </ul>

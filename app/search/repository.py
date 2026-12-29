@@ -29,7 +29,7 @@ def list_rooms(session: Session, seeker: Member | None, form: SearchForm) -> lis
     ]
 
 
-def find_room(session: Session, seeker: Member, listing_id: int) -> Room | None:
+def find_room(session: Session, seeker: Member | None, listing_id: int) -> Room | None:
     """City and budget do not matter here: someone may follow a link from another search."""
     row = session.execute(_visible_rooms(seeker).where(Listing.id == listing_id)).one_or_none()
     if row is None:

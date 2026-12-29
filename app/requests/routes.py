@@ -4,13 +4,14 @@ from fastapi.responses import HTMLResponse
 from app.core.database import DbSession, RecordId
 from app.core.forms import TextFields
 from app.core.templating import redirect_to, templates
-from app.profiles.dependencies import CurrentMember
+from app.profiles.dependencies import OptionalMember
 from app.requests.contact import reveal_contact
 from app.requests.service import (
     MAX_MESSAGE_LENGTH,
     InterestRequests,
     InterestRequestsDep,
     RequestRuleBroken,
+    find_reason_against_new,
 )
 from app.search.service import get_room
 
@@ -19,15 +20,14 @@ router = APIRouter(default_response_class=HTMLResponse)
 
 @router.get("/rooms/{listing_id}")
 def show_room(
-    listing_id: RecordId,
-    request: Request,
-    session: DbSession,
-    member: CurrentMember,
-    requests: InterestRequestsDep,
+    listing_id: RecordId, request: Request, session: DbSession, member: OptionalMember
 ) -> Response:
+    """Open to guests. The template shows the people in the flat to members only."""
+    reason = member and find_reason_against_new(session, member.user, listing_id)
     context = {
         "scored": get_room(session, member, listing_id),
-        "reason_against_request": requests.find_reason_against_new(listing_id),
+        "is_member": member is not None,
+        "reason_against_request": reason,
         "max_message_length": MAX_MESSAGE_LENGTH,
     }
     return templates.TemplateResponse(request, "search/room.html", context)

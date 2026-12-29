@@ -81,6 +81,7 @@ form summary { padding: 0.5rem 0; }
 .room-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .room-card h2 { margin: 0.5rem 1rem; font-size: 1.125rem; }
 .room-card p { margin: 0 1rem; }
+.room-card .contact { margin-top: 0.5rem; }
 .match { position: absolute; top: 0.75rem; right: 0.75rem; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start; }
 .columns .card + .card { margin-top: 0; }

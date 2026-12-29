@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 from app.auth import accounts, otp
 from app.auth.dependencies import LoggedInUser
 from app.auth.email_otp import EmailOtpSender
+from app.auth.return_page import redirect_to_return_page
 from app.core.database import DbSession
 from app.core.forms import TextFields
 from app.core.rate_limits import RateLimitExceeded
@@ -36,7 +37,7 @@ def verify_email(
         return _render_problem(request, {"code": "This code is not right. Check the email."})
     except otp.CodeExpired:
         return _render_problem(request, {"code": "This code no longer works. Ask for a new one."})
-    return redirect_to("/")
+    return redirect_to_return_page(request)
 
 
 @router.post("/resend")

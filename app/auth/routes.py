@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Request, Response
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -8,6 +10,7 @@ from app.auth.email_otp import EmailOtpSender
 from app.auth.forms import LoginForm, SignupForm
 from app.auth.login_sessions import end_login, start_login
 from app.auth.models import User
+from app.auth.return_page import redirect_to_return_page, remember_return_page
 from app.core.database import DbSession
 from app.core.forms import FormError, TextFields, validate_form
 from app.core.rate_limits import RateLimitExceeded
@@ -15,6 +18,8 @@ from app.core.templating import redirect_to, render_invalid_form, templates
 from app.integrations.email import EmailDeliveryError, EmailSender, EmailSenderDep
 
 router = APIRouter(default_response_class=HTMLResponse)
+
+NextPage = Annotated[str, Query(alias="next")]
 
 SIGNUP_MESSAGES: dict[type[accounts.SignupRejected], dict[str, str]] = {
     accounts.EmailAlreadyRegistered: {
@@ -25,10 +30,10 @@ SIGNUP_MESSAGES: dict[type[accounts.SignupRejected], dict[str, str]] = {
 
 
 @router.get("/signup")
-def show_signup(request: Request, user: OptionalUser) -> Response:
+def show_signup(request: Request, user: OptionalUser, next_page: NextPage = "") -> Response:
     if user:
         return redirect_to("/")
-    return templates.TemplateResponse(request, "auth/signup.html", {"fields": {}, "messages": {}})
+    return _render_entry_page(request, "auth/signup.html", next_page)
 
 
 @router.post("/signup")
@@ -62,10 +67,10 @@ def _send_first_code(session: Session, email_sender: EmailSender, user: User) ->
 
 
 @router.get("/login")
-def show_login(request: Request, user: OptionalUser) -> Response:
+def show_login(request: Request, user: OptionalUser, next_page: NextPage = "") -> Response:
     if user:
         return redirect_to("/")
-    return templates.TemplateResponse(request, "auth/login.html", {"fields": {}, "messages": {}})
+    return _render_entry_page(request, "auth/login.html", next_page)
 
 
 @router.post("/login")
@@ -81,7 +86,10 @@ def log_in(request: Request, session: DbSession, fields: TextFields) -> Response
         messages = {"form": "Too many attempts. Try again in 15 minutes."}
         return render_invalid_form(request, "auth/login.html", fields, messages)
 
-    response = redirect_to("/")
+    if user.has_verified_email:
+        response = redirect_to_return_page(request)
+    else:
+        response = redirect_to("/verify-email")
     start_login(session, response, user)
     return response
 
@@ -90,4 +98,10 @@ def log_in(request: Request, session: DbSession, fields: TextFields) -> Response
 def log_out(request: Request, session: DbSession) -> Response:
     response = redirect_to("/")
     end_login(session, request, response)
+    return response
+
+
+def _render_entry_page(request: Request, template: str, next_page: str) -> Response:
+    response = templates.TemplateResponse(request, template, {"fields": {}, "messages": {}})
+    remember_return_page(response, next_page)
     return response

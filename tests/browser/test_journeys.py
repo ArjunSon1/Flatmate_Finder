@@ -153,3 +153,20 @@ def test_seeker_asks_and_lister_accepts(page: Page, other_page: Page) -> None:
     page.reload()
     expect(page.get_by_role("link", name="9000000001")).to_be_visible()
     expect(page.get_by_text("Flat 12, Secret Street")).to_be_visible()
+
+
+def test_guest_logs_in_only_to_contact_a_lister(page: Page) -> None:
+    with Session(get_engine()) as session:
+        lister = add_member(session, "host@example.com", phone="9000000003")
+        add_listing(session, lister, title="Room for a guest")
+        add_member(session, "guest@example.com", phone="9000000004")
+
+    page.goto("/")
+    page.get_by_role("link", name="Room for a guest").click()
+    page.get_by_role("link", name="Log in to contact").click()
+    page.get_by_label("Email").fill("guest@example.com")
+    page.get_by_label("Password").fill(PASSWORD)
+    page.get_by_role("button", name="Log in").click()
+
+    expect(page.get_by_role("heading", name="Room for a guest")).to_be_visible()
+    expect(page.get_by_role("button", name="Send interest")).to_be_visible()
