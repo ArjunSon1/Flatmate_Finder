@@ -97,6 +97,22 @@ def test_old_verified_account_is_kept(
     assert _count_users(session) == 1
 
 
+def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> None:
+    page = visitor.sign_up(invite_code="guess")
+    assert "This invite code is not right." in page.text
+    assert _count_users(session) == 0
+
+
+def test_wrong_invite_code_does_not_use_up_the_site_limit(
+    visitor: Visitor, session: Session
+) -> None:
+    for _ in range(19):
+        count_attempt(session, SIGNUPS, "site")
+    visitor.sign_up(invite_code="guess")
+    visitor.sign_up()
+    assert _count_users(session) == 1
+
+
 def test_eight_character_password_is_enough(visitor: Visitor) -> None:
     assert visitor.sign_up(password="x" * 8).url.path == "/verify-email"
 

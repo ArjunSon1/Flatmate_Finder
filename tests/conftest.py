@@ -10,6 +10,7 @@ os.environ["DATABASE_URL"] = os.environ.get(
 # Tests run with production settings, so they check the cookies that real users get.
 os.environ["ENVIRONMENT"] = "production"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough"
+os.environ["INVITE_CODE"] = "test-invite"
 os.environ["EMAIL_PROVIDER"] = "disabled"
 # The stores are replaced by fakes below. These values only shape links and switch uploads on.
 os.environ["IMAGE_STORE"] = "cloudinary"

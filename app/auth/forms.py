@@ -47,6 +47,7 @@ class SignupForm(BaseModel):
     email: str
     phone: str
     password: NewPassword
+    invite_code: str
 
     @field_validator("email")
     @classmethod
@@ -65,6 +66,11 @@ class SignupForm(BaseModel):
         if not INDIAN_MOBILE.fullmatch(phone):
             raise ValueError("Enter a 10-digit Indian mobile number.")
         return phone
+
+    @field_validator("invite_code")
+    @classmethod
+    def trim_invite_code(cls, value: str) -> str:
+        return value.strip()
 
 
 class LoginForm(BaseModel):

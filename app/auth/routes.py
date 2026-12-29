@@ -22,6 +22,7 @@ router = APIRouter(default_response_class=HTMLResponse)
 NextPage = Annotated[str, Query(alias="next")]
 
 SIGNUP_MESSAGES: dict[type[accounts.SignupRejected], dict[str, str]] = {
+    accounts.WrongInviteCode: {"invite_code": "This invite code is not right."},
     accounts.EmailAlreadyRegistered: {
         "email": "This email already has an account. Log in instead."
     },

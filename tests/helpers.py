@@ -32,6 +32,7 @@ SIGNUP_FIELDS = {
     "email": "asha@example.com",
     "phone": "9876543210",
     "password": PASSWORD,
+    "invite_code": "test-invite",
 }
 
 PROFILE_FIELDS: dict[str, Any] = {
