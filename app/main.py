@@ -18,7 +18,6 @@ from app.core.templating import redirect_to, templates
 from app.health.routes import router as health_router
 from app.home.routes import router as home_router
 from app.integrations.image_store import LOCAL_IMAGES_URL, image_url
-from app.landing.routes import router as landing_router
 from app.listings.routes import router as listings_router
 from app.profiles.dependencies import LifestyleRequired, ProfileRequired
 from app.profiles.public_routes import router as public_profiles_router
@@ -29,7 +28,6 @@ from app.verification.routes import router as verification_router
 
 ROUTERS = [
     health_router,
-    landing_router,
     auth_router,
     email_verification_router,
     password_router,

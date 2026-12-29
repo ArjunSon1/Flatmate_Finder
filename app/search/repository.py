@@ -22,12 +22,8 @@ class Room:
     lister_lifestyle: LifestylePreferences
 
 
-def list_rooms(session: Session, seeker: Member, form: SearchForm) -> list[Room]:
-    query = _visible_rooms(seeker).where(
-        Listing.locality.has(Locality.city_id == form.city_id),
-        Listing.rent.between(form.budget_min, form.budget_max),
-        *_optional_filters(form),
-    )
+def list_rooms(session: Session, seeker: Member | None, form: SearchForm) -> list[Room]:
+    query = _visible_rooms(seeker).where(*_place_and_price_filters(form), *_feature_filters(form))
     return [
         Room(listing, profile, lifestyle) for listing, profile, lifestyle in session.execute(query)
     ]
@@ -48,27 +44,31 @@ def has_visible_room(session: Session, seeker: Member, lister_id: int) -> bool:
 
 
 def _visible_rooms(
-    seeker: Member,
+    seeker: Member | None,
 ) -> Select[Listing, Profile, LifestylePreferences]:
-    """The deal-breakers. Every page that shows someone else's room starts from here."""
-    return (
+    """Every page that shows someone else's room starts from here."""
+    query = (
         select(Listing, Profile, LifestylePreferences)
         .join(User, User.id == Listing.lister_id)
         .join(Profile, Profile.user_id == Listing.lister_id)
         .join(LifestylePreferences, LifestylePreferences.user_id == Listing.lister_id)
-        .where(
-            is_live(),
-            User.is_active,
-            Listing.lister_id != seeker.user.id,
-            _flat_accepts(seeker),
-            _suits_preferred_gender(seeker.lifestyle.preferred_gender),
-        )
+        .where(is_live(), User.is_active)
         .options(
             selectinload(Listing.photos),
             selectinload(Listing.residents),
             joinedload(Listing.locality).joinedload(Locality.city),
             joinedload(Listing.lister),
         )
+    )
+    return query if seeker is None else query.where(*_deal_breakers(seeker))
+
+
+def _deal_breakers(seeker: Member) -> Sequence[ColumnElement[bool]]:
+    """A guest has told us nothing about themselves, so these apply to members only."""
+    return (
+        Listing.lister_id != seeker.user.id,
+        _flat_accepts(seeker),
+        _suits_preferred_gender(seeker.lifestyle.preferred_gender),
     )
 
 
@@ -90,7 +90,18 @@ def _suits_preferred_gender(preference: GenderPreference) -> ColumnElement[bool]
     )
 
 
-def _optional_filters(form: SearchForm) -> Sequence[ColumnElement[bool]]:
+def _place_and_price_filters(form: SearchForm) -> Sequence[ColumnElement[bool]]:
+    filters: list[ColumnElement[bool]] = []
+    if form.city_id is not None:
+        filters.append(Listing.locality.has(Locality.city_id == form.city_id))
+    if form.budget_min is not None:
+        filters.append(Listing.rent >= form.budget_min)
+    if form.budget_max is not None:
+        filters.append(Listing.rent <= form.budget_max)
+    return filters
+
+
+def _feature_filters(form: SearchForm) -> Sequence[ColumnElement[bool]]:
     filters: list[ColumnElement[bool]] = [
         column == wanted
         for column, wanted in (

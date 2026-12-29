@@ -11,10 +11,10 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="{{ '/home' if current_user else '/' }}">Flatmate Finder</a>
+      <a class="brand" href="/">Flatmate Finder</a>
       <nav aria-label="Account">
         {% if current_user %}
-        {% if current_user.is_admin %}<a href="/admin/verifications">ID queue</a>{% else %}<a href="/search">Find a room</a><a href="/requests">Requests</a><a href="/my-listings">My listings</a><a href="/profile">Profile</a>{% endif %}
+        {% if current_user.is_admin %}<a href="/admin/verifications">ID queue</a>{% else %}<a href="/">Find a room</a><a href="/requests">Requests</a><a href="/my-listings">My listings</a><a href="/profile">Profile</a><a href="/home">My account</a>{% endif %}
         <form method="post" action="/logout">
           {{ csrf_field(csrf_token) }}
           <button class="link-button">Log out</button>

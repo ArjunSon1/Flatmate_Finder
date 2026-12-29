@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 
-from app.auth.dependencies import VerifiedUser
+from app.auth.dependencies import OptionalUser, VerifiedUser
 from app.auth.models import User
 from app.core.database import DbSession
 from app.profiles.models import LifestylePreferences, Profile
@@ -41,3 +41,16 @@ def require_member(session: DbSession, user: VerifiedUser) -> Member:
 
 
 CurrentMember = Annotated[Member, Depends(require_member)]
+
+
+def find_member(session: DbSession, user: OptionalUser) -> Member | None:
+    """Who is looking at a public page. None means they only browse, like a guest."""
+    if user is None or user.is_admin or not user.has_verified_email:
+        return None
+    try:
+        return require_member(session, user)
+    except (ProfileRequired, LifestyleRequired):
+        return None
+
+
+OptionalMember = Annotated[Member | None, Depends(find_member)]

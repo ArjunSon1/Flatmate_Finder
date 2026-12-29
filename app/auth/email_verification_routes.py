@@ -20,7 +20,7 @@ EMAIL_FAILED = "We could not send the email. Wait a minute, then ask for a new c
 @router.get("")
 def show_email_verification(request: Request, user: LoggedInUser, email: str = "") -> Response:
     if user.has_verified_email:
-        return redirect_to("/home")
+        return redirect_to("/")
     return _render(request, {"resend": EMAIL_FAILED} if email == "failed" else {})
 
 
@@ -29,14 +29,14 @@ def verify_email(
     request: Request, session: DbSession, user: LoggedInUser, fields: TextFields
 ) -> Response:
     if user.has_verified_email:
-        return redirect_to("/home")
+        return redirect_to("/")
     try:
         accounts.verify_email(session, user, fields.get("code", "").strip())
     except otp.WrongCode:
         return _render_problem(request, {"code": "This code is not right. Check the email."})
     except otp.CodeExpired:
         return _render_problem(request, {"code": "This code no longer works. Ask for a new one."})
-    return redirect_to("/home")
+    return redirect_to("/")
 
 
 @router.post("/resend")
@@ -44,7 +44,7 @@ def resend_code(
     request: Request, session: DbSession, user: LoggedInUser, email_sender: EmailSenderDep
 ) -> Response:
     if user.has_verified_email:
-        return redirect_to("/home")
+        return redirect_to("/")
     try:
         otp.send_new_code(session, EmailOtpSender(session, email_sender), user)
     except otp.CodeRequestedTooSoon:

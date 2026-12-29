@@ -28,7 +28,7 @@ def _wrong_code(emails: FakeEmailSender) -> str:
 
 def test_right_code_opens_the_home_page(visitor: Visitor, emails: FakeEmailSender) -> None:
     page = visitor.submit("/verify-email", code=emails.latest_code())
-    assert page.url.path == "/home"
+    assert page.url.path == "/"
     assert "Asha Verma" in page.text
 
 
@@ -47,7 +47,7 @@ def test_code_still_works_after_four_wrong_attempts(
 ) -> None:
     for _ in range(4):
         visitor.submit("/verify-email", code=_wrong_code(emails))
-    assert visitor.submit("/verify-email", code=emails.latest_code()).url.path == "/home"
+    assert visitor.submit("/verify-email", code=emails.latest_code()).url.path == "/"
 
 
 def test_code_stops_working_after_five_wrong_attempts(
@@ -63,7 +63,7 @@ def test_code_works_just_before_ten_minutes(
     visitor: Visitor, session: Session, emails: FakeEmailSender
 ) -> None:
     _make_code_older(session, timedelta(minutes=9, seconds=50))
-    assert visitor.submit("/verify-email", code=emails.latest_code()).url.path == "/home"
+    assert visitor.submit("/verify-email", code=emails.latest_code()).url.path == "/"
 
 
 def test_code_expires_after_ten_minutes(
@@ -81,7 +81,7 @@ def test_new_code_replaces_the_old_one(
     visitor.submit("/verify-email/resend")
     assert len(emails.sent) == 2
     assert len(session.scalars(select(OtpCode)).all()) == 1
-    assert visitor.submit("/verify-email", code=emails.latest_code()).url.path == "/home"
+    assert visitor.submit("/verify-email", code=emails.latest_code()).url.path == "/"
 
 
 def test_second_code_needs_a_one_minute_wait(visitor: Visitor, emails: FakeEmailSender) -> None:

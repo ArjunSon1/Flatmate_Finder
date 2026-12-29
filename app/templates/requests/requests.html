@@ -45,6 +45,6 @@
     {% if request.status == "closed" %}<p>This room is no longer available.</p>{% endif %}
     {{ contact_card(request) }}
   </article>
-  {% else %}<p>You have not sent a request. <a href="/search">Find a room</a></p>{% endfor %}
+  {% else %}<p>You have not sent a request. <a href="/">Find a room</a></p>{% endfor %}
 </section>
 {% endblock %}

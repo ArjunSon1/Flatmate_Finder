@@ -27,7 +27,7 @@ SIGNUP_MESSAGES: dict[type[accounts.SignupRejected], dict[str, str]] = {
 @router.get("/signup")
 def show_signup(request: Request, user: OptionalUser) -> Response:
     if user:
-        return redirect_to("/home")
+        return redirect_to("/")
     return templates.TemplateResponse(request, "auth/signup.html", {"fields": {}, "messages": {}})
 
 
@@ -64,7 +64,7 @@ def _send_first_code(session: Session, email_sender: EmailSender, user: User) ->
 @router.get("/login")
 def show_login(request: Request, user: OptionalUser) -> Response:
     if user:
-        return redirect_to("/home")
+        return redirect_to("/")
     return templates.TemplateResponse(request, "auth/login.html", {"fields": {}, "messages": {}})
 
 
@@ -81,7 +81,7 @@ def log_in(request: Request, session: DbSession, fields: TextFields) -> Response
         messages = {"form": "Too many attempts. Try again in 15 minutes."}
         return render_invalid_form(request, "auth/login.html", fields, messages)
 
-    response = redirect_to("/home")
+    response = redirect_to("/")
     start_login(session, response, user)
     return response
 

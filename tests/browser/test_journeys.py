@@ -25,7 +25,7 @@ def _log_in(page: Page, email: str) -> None:
     page.get_by_label("Email").fill(email)
     page.get_by_label("Password").fill(PASSWORD)
     page.get_by_role("button", name="Log in").click()
-    expect(page.get_by_role("heading", name="Hello")).to_be_visible()
+    expect(page.get_by_role("heading", name="Find a room")).to_be_visible()
 
 
 def test_new_member_signs_up_and_gets_a_verified_id(
@@ -54,6 +54,7 @@ def _sign_up(page: Page, site: Site) -> None:
 
 
 def _complete_profile(page: Page, photo_file: Path) -> None:
+    page.get_by_role("link", name="Finish setting up").click()
     page.get_by_role("link", name="Complete your profile").click()
     page.get_by_label("Date of birth").fill("1999-04-01")
     page.get_by_label("Gender").select_option("female")
@@ -103,6 +104,7 @@ def test_lister_publishes_a_room(page: Page, photo_file: Path) -> None:
     with Session(get_engine()) as session:
         add_member(session, "lister@example.com")
     _log_in(page, "lister@example.com")
+    page.goto("/home")
     page.get_by_role("link", name="List a room").click()
     page.get_by_label("Title").fill("Room with a view")
     page.get_by_label("Locality").select_option(label="Raja Park")
@@ -135,7 +137,6 @@ def test_seeker_asks_and_lister_accepts(page: Page, other_page: Page) -> None:
         add_member(session, "seeker@example.com", full_name="Sana Seeker", phone="9000000002")
 
     _log_in(page, "seeker@example.com")
-    page.get_by_role("main").get_by_role("link", name="Find a room").click()
     page.get_by_role("link", name="Room for the journey").click()
     page.get_by_label("Message").fill("Is it still free?")
     page.get_by_role("button", name="Send interest").click()
@@ -143,6 +144,7 @@ def test_seeker_asks_and_lister_accepts(page: Page, other_page: Page) -> None:
     expect(page.get_by_text("9000000001")).to_have_count(0)
 
     _log_in(other_page, "owner@example.com")
+    other_page.goto("/home")
     other_page.get_by_role("link", name="See all requests").click()
     expect(other_page.get_by_text("Is it still free?")).to_be_visible()
     other_page.get_by_role("button", name="Accept").click()
