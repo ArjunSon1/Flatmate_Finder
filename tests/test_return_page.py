@@ -20,6 +20,14 @@ def test_signup_returns_to_the_chosen_room_after_the_email_code(
     assert page.url.path == "/rooms/7"
 
 
+def test_wrong_email_code_keeps_the_chosen_room(visitor: Visitor, emails: FakeEmailSender) -> None:
+    visitor.open("/signup?next=/rooms/7")
+    visitor.sign_up()
+    visitor.submit("/verify-email", code="not-a-code")
+    page = visitor.submit("/verify-email", code=emails.latest_code())
+    assert page.url.path == "/rooms/7"
+
+
 def test_chosen_room_is_used_only_once(visitor: Visitor, session: Session) -> None:
     add_member(session)
     visitor.open("/login?next=/rooms/7")

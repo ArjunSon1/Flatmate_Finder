@@ -26,10 +26,10 @@ def _wrong_code(emails: FakeEmailSender) -> str:
     return "000000" if emails.latest_code() != "000000" else "111111"
 
 
-def test_right_code_opens_the_home_page(visitor: Visitor, emails: FakeEmailSender) -> None:
+def test_right_code_opens_the_room_list(visitor: Visitor, emails: FakeEmailSender) -> None:
     page = visitor.submit("/verify-email", code=emails.latest_code())
     assert page.url.path == "/"
-    assert "Asha Verma" in page.text
+    assert visitor.open("/home").url.path == "/home"
 
 
 def test_home_needs_a_verified_email(visitor: Visitor) -> None:
@@ -40,6 +40,27 @@ def test_wrong_code_is_rejected(visitor: Visitor, emails: FakeEmailSender) -> No
     page = visitor.submit("/verify-email", code=_wrong_code(emails))
     assert "This code is not right." in page.text
     assert visitor.open("/home").url.path == "/verify-email"
+
+
+@pytest.mark.parametrize("code", ["", "12345", "1234567", "abcdef"])
+def test_malformed_code_is_rejected(visitor: Visitor, code: str) -> None:
+    page = visitor.submit("/verify-email", code=code)
+    assert page.status_code == 422
+    assert "This code is not right." in page.text
+    assert visitor.open("/home").url.path == "/verify-email"
+
+
+def test_guest_cannot_use_a_code(visitor: Visitor, emails: FakeEmailSender) -> None:
+    visitor.log_out()
+    page = visitor.submit("/verify-email", code=emails.latest_code())
+    assert page.url.path == "/login"
+
+
+def test_verified_user_gets_no_new_code(visitor: Visitor, emails: FakeEmailSender) -> None:
+    visitor.submit("/verify-email", code=emails.latest_code())
+    page = visitor.submit("/verify-email/resend")
+    assert page.url.path == "/"
+    assert len(emails.sent) == 1
 
 
 def test_code_still_works_after_four_wrong_attempts(
