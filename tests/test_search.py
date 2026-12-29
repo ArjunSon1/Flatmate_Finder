@@ -331,3 +331,11 @@ def test_guest_sees_a_room_but_not_the_people_in_it(
     assert f"/login?next=/rooms/{listing.id}" in page.text
     for private in ("Leela Lister", "Dev,", "/members/", listing.address, lister.phone):
         assert private not in page.text
+
+
+def test_card_holds_every_photo_of_the_room(
+    visitor: Visitor, session: Session, lister: User
+) -> None:
+    add_listing(session, lister, photos=5)
+    page = visitor.open("/").text
+    assert all(f"photo-{number}" in page for number in range(5))

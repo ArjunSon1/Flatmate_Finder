@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "forms.html" import checkbox_group, problem, select_field, text_field %}
 {% block title %}Find a room · Flatmate Finder{% endblock %}
+{% block head %}<script src="{{ url_for('static', path='photo-slider.js').path }}" defer></script>{% endblock %}
 {% block content %}
 <h1>Find a room</h1>
 {% if not current_user %}
@@ -57,8 +58,17 @@
   {% for scored in results.rooms %}
   {% set listing = scored.listing %}
   <li class="room-card">
+    <div class="slider" data-slider>
+      <ul class="slides">
+        {% for photo in listing.photos %}
+        <li><a href="/rooms/{{ listing.id }}" tabindex="-1"><img src="{{ photo.photo_key|image_url }}" alt="Photo {{ loop.index }} of {{ loop.length }}" loading="lazy"></a></li>
+        {% endfor %}
+      </ul>
+      {# The script shows the arrows. Without it, people swipe or scroll. #}
+      <button type="button" class="slide-arrow previous" data-step="-1" aria-label="Previous photo" hidden>&#8249;</button>
+      <button type="button" class="slide-arrow next" data-step="1" aria-label="Next photo" hidden>&#8250;</button>
+    </div>
     <a href="/rooms/{{ listing.id }}">
-      <img src="{{ listing.photos[0].photo_key|image_url }}" alt="" loading="lazy">
       {% if scored.match %}<span class="badge match">{{ scored.match.percent }}% match</span>{% endif %}
       <h2>{{ listing.title }}</h2>
     </a>

@@ -78,7 +78,13 @@ form details { margin-bottom: 1rem; }
 form summary { padding: 0.5rem 0; }
 .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .room-card { position: relative; overflow: hidden; padding-bottom: 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; }
-.room-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.slider { position: relative; }
+.slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0; padding: 0; list-style: none; }
+.slides li { flex: 0 0 100%; scroll-snap-align: start; }
+.room-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+button.slide-arrow { position: absolute; top: 50%; width: 2.75rem; padding: 0; font-size: 1.5rem; line-height: 1; color: var(--ink); background: var(--surface); border-color: var(--line); border-radius: 50%; transform: translateY(-50%); }
+.slide-arrow.previous { left: 0.5rem; }
+.slide-arrow.next { right: 0.5rem; }
 .room-card h2 { margin: 0.5rem 1rem; font-size: 1.125rem; }
 .room-card p { margin: 0 1rem; }
 .room-card .contact { margin-top: 0.5rem; }
