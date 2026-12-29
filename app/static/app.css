@@ -55,7 +55,7 @@ fieldset.field legend { padding: 0; font-weight: 600; }
 .avatar { width: 6rem; height: 6rem; object-fit: cover; border-radius: 50%; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
 .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
 .compare figure { margin: 0; }
 .compare img { max-width: 100%; max-height: 24rem; }

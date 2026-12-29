@@ -5,6 +5,9 @@
 <section class="card medium">
   <h1>Your profile</h1>
   <p>Other members see your profile. They see your phone number only after a request is accepted, and never your email.</p>
+  <dl class="facts">
+    <dt>Login email</dt><dd>{{ current_user.email }}</dd>
+  </dl>
   <form method="post" action="/profile" enctype="multipart/form-data">
     {{ csrf_field(csrf_token) }}
     {% if profile %}<img class="avatar" src="{{ profile.photo_key|image_url }}" alt="Your current photo">{% endif %}

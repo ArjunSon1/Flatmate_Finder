@@ -159,3 +159,9 @@ def test_localities_must_be_in_the_chosen_city(
 def test_forms_show_the_saved_answers(visitor: Visitor, member: User) -> None:
     assert 'value="1998-05-20"' in visitor.open("/profile").text
     assert '<option value="night_owl" selected>' in visitor.open("/lifestyle").text
+
+
+def test_profile_shows_the_login_email_but_cannot_change_it(visitor: Visitor, member: User) -> None:
+    page = visitor.open("/profile").text
+    assert "asha@example.com" in page
+    assert 'name="email"' not in page
