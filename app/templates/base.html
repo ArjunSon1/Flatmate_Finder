@@ -5,13 +5,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Flatmate Finder{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='logo.svg').path }}">
     <link rel="stylesheet" href="{{ url_for('static', path='app.css').path }}">
     {% block head %}{% endblock %}
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">Flatmate Finder</a>
+      <a class="brand" href="/"><img src="{{ url_for('static', path='logo.svg').path }}" alt="" width="36" height="36">Flatmate Finder</a>
       <nav aria-label="Account">
         {% if current_user %}
         {% if current_user.is_admin %}<a href="/admin/verifications">ID queue</a>{% else %}<a href="/">Find a room</a><a href="/requests">Requests</a><a href="/my-listings">My listings</a><a href="/profile">Profile</a><a href="/home">My account</a>{% endif %}
