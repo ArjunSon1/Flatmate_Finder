@@ -73,4 +73,4 @@ def _requests_url() -> str:
 
 
 def _search_url() -> str:
-    return f"{get_settings().site_url}/search"
+    return f"{get_settings().site_url}/"

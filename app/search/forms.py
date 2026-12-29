@@ -20,10 +20,10 @@ def _blank_to_none(value: object) -> object:
 
 
 class SearchForm(TrimmedForm):
-    city_id: RecordId
+    city_id: Annotated[RecordId | None, BeforeValidator(_blank_to_none)]
     locality_ids: list[RecordId]
-    budget_min: Rupees
-    budget_max: Rupees
+    budget_min: Annotated[Rupees | None, BeforeValidator(_blank_to_none)]
+    budget_max: Annotated[Rupees | None, BeforeValidator(_blank_to_none)]
     room_type: Annotated[RoomType | None, BeforeValidator(_blank_to_none)]
     flat_type: Annotated[FlatType | None, BeforeValidator(_blank_to_none)]
     furnishing: Annotated[Furnishing | None, BeforeValidator(_blank_to_none)]
@@ -34,7 +34,7 @@ class SearchForm(TrimmedForm):
 
     @field_validator("budget_max")
     @classmethod
-    def check_budget_order(cls, value: int, info: ValidationInfo) -> int:
-        if value < info.data.get("budget_min", 0):
+    def check_budget_order(cls, value: int | None, info: ValidationInfo) -> int | None:
+        if value is not None and value < (info.data.get("budget_min") or 0):
             raise ValueError("The maximum must not be below the minimum.")
         return value

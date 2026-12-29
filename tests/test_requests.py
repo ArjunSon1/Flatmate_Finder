@@ -88,7 +88,7 @@ def test_request_needs_a_complete_profile(
 def test_phone_and_address_stay_hidden_until_acceptance(
     visitor: Visitor, other_visitor: Visitor, room: Listing, pending: InterestRequest
 ) -> None:
-    for path in ("/requests", f"/rooms/{room.id}", f"/members/{room.lister_id}", "/search"):
+    for path in ("/requests", f"/rooms/{room.id}", f"/members/{room.lister_id}", "/"):
         page = visitor.open(path)
         assert page.status_code == 200
         assert "9000000001" not in page.text

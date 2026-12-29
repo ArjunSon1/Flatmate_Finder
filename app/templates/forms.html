@@ -4,6 +4,12 @@
 {% if message %}<p class="problem" id="{{ id }}">{{ message }}</p>{% endif %}
 {% endmacro %}
 
+{# The address says what was saved. Only these fixed texts can ever be shown. #}
+{% macro saved_notice(saved) %}
+{% set texts = {"changes": "Your changes have been saved.", "profile": "Profile saved. One more step.", "password": "Your password has been changed."} %}
+{% if saved in texts %}<p class="notice saved" role="status">{{ texts[saved] }}</p>{% endif %}
+{% endmacro %}
+
 {# Extra attributes such as type and autocomplete go straight to the input. #}
 {% macro text_field(name, label, message="", hint="", required=true) %}
 <div class="field">

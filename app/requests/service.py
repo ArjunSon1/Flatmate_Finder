@@ -3,7 +3,9 @@ from datetime import datetime, time
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.orm import Session
 
+from app.auth.models import User
 from app.auth.repository import lock_user
 from app.core.clock import INDIA, today_in_india
 from app.core.database import DbSession
@@ -32,6 +34,13 @@ class RequestRuleBroken(Exception):
     """The message is written for the user."""
 
 
+def find_reason_against_new(session: Session, seeker: User, listing_id: int) -> str | None:
+    for earlier in repository.list_for_listing(session, seeker, listing_id):
+        if earlier.status in REASONS_AGAINST_A_NEW_REQUEST:
+            return REASONS_AGAINST_A_NEW_REQUEST[earlier.status]
+    return None
+
+
 class InterestRequests:
     """What a member can do with requests, as a seeker and as a lister.
 
@@ -57,12 +66,6 @@ class InterestRequests:
         self._session.commit()
         tell_seekers_about_closing(self._session, self._email_sender, closed)
 
-    def find_reason_against_new(self, listing_id: int) -> str | None:
-        for earlier in repository.list_for_listing(self._session, self._user, listing_id):
-            if earlier.status in REASONS_AGAINST_A_NEW_REQUEST:
-                return REASONS_AGAINST_A_NEW_REQUEST[earlier.status]
-        return None
-
     def send(self, listing_id: int, message: str) -> None:
         """The lock on the user makes simultaneous clicks count one after the other."""
         if len(message) > MAX_MESSAGE_LENGTH:
@@ -81,7 +84,7 @@ class InterestRequests:
         self._notify(NotificationKind.REQUEST_RECEIVED, emails.request_received_email(request))
 
     def _require_new_request_allowed(self, listing_id: int) -> None:
-        reason = self.find_reason_against_new(listing_id)
+        reason = find_reason_against_new(self._session, self._user, listing_id)
         if reason:
             raise RequestRuleBroken(reason)
         midnight = datetime.combine(today_in_india(), time.min, INDIA)

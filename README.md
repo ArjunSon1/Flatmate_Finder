@@ -124,6 +124,9 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 
 The invite code is `local-invite`. The email code is printed in the terminal that runs the app.
 
+Signups are limited to 5 an hour for each visitor and 20 for the whole site. An account whose
+email is not verified within a day gives way to a new signup with the same email or phone.
+
 The local admin logs in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`.
 
 ## Deploy
@@ -137,7 +140,8 @@ Enter these in Render's dashboard, never in this repo:
 | `SECRET_KEY` | Render generates it. If it is missing, use at least 32 random characters |
 | `INVITE_CODE` | At least 8 characters. Change it any time to stop new signups with the old one |
 | `IMAGE_STORE`, `ID_STORE` and their keys | See [docs/storage-setup.md](docs/storage-setup.md) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin account at the next start. At least 10 characters. Remove the password afterwards |
+| `CONTACT_EMAIL` | Shown in the footer for people to write to. Leave empty to show none |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin account at the next start. At least 8 characters. Remove the password afterwards |
 | `EMAIL_PROVIDER` and the email keys | See [docs/email-setup.md](docs/email-setup.md). Use `disabled` until email is ready |
 
 ### Change the invite code

@@ -1,23 +1,30 @@
 {% extends "base.html" %}
 {% from "forms.html" import checkbox_group, problem, select_field, text_field %}
 {% block title %}Find a room · Flatmate Finder{% endblock %}
+{% block head %}<script src="{{ url_for('static', path='photo-slider.js').path }}" defer></script>{% endblock %}
 {% block content %}
 <h1>Find a room</h1>
-<form class="card" method="get" action="/search">
+{% if not current_user %}
+<p class="banner">Find people you can live with. Phone numbers and exact addresses stay hidden until a request is accepted.</p>
+{% elif not is_member and not current_user.is_admin %}
+<p class="notice"><a href="/home">Finish setting up</a> to see match scores and contact listers.</p>
+{% endif %}
+<form class="card" method="get" action="/">
   <div class="filter-row">
     <div class="field">
       <label for="city_id">City</label>
-      <select id="city_id" name="city_id" required>
+      <select id="city_id" name="city_id">
+        <option value="">Any city</option>
         {% for city in cities %}<option value="{{ city.id }}"{% if city.id|string == fields.city_id|string %} selected{% endif %}>{{ city.name }}</option>{% endfor %}
       </select>
       {{ problem("city_id-problem", messages.city_id) }}
     </div>
-    {{ text_field("budget_min", "Lowest rent (₹)", messages.budget_min, value=fields.budget_min, type="number", min=0) }}
-    {{ text_field("budget_max", "Highest rent (₹)", messages.budget_max, value=fields.budget_max, type="number", min=0) }}
+    {{ text_field("budget_min", "Lowest rent (₹)", messages.budget_min, value=fields.budget_min, type="number", min=0, required=false) }}
+    {{ text_field("budget_max", "Highest rent (₹)", messages.budget_max, value=fields.budget_max, type="number", min=0, required=false) }}
     <div class="field">
       <label for="sort">Sort by</label>
       <select id="sort" name="sort">
-        {% for option in sorts %}<option value="{{ option.value }}"{% if option.value == fields.sort %} selected{% endif %}>{{ option.value|label }}</option>{% endfor %}
+        {% for option in sorts if is_member or option.value != "best_match" %}<option value="{{ option.value }}"{% if option.value == fields.sort %} selected{% endif %}>{{ option.value|label }}</option>{% endfor %}
       </select>
     </div>
   </div>
@@ -46,26 +53,40 @@
 </form>
 {% if results %}
 <p role="status">{{ results.total }} room{{ "" if results.total == 1 else "s" }} found{% if fields.locality_ids %} in the localities you chose{% endif %}.</p>
-{% if not results.total %}<p>Try a wider budget or fewer filters. Rooms that do not fit your gender preference, or whose residents prefer someone else, are never shown.</p>{% endif %}
+{% if not results.total %}<p>Try a wider budget or fewer filters. {% if is_member %}Rooms that do not fit your gender preference, or whose residents prefer someone else, are never shown.{% endif %}</p>{% endif %}
 <ul class="room-grid">
   {% for scored in results.rooms %}
   {% set listing = scored.listing %}
   <li class="room-card">
+    <div class="slider" data-slider>
+      <ul class="slides">
+        {% for photo in listing.photos %}
+        <li><a href="/rooms/{{ listing.id }}" tabindex="-1"><img src="{{ photo.photo_key|image_url }}" alt="Photo {{ loop.index }} of {{ loop.length }}" loading="lazy"></a></li>
+        {% endfor %}
+      </ul>
+      {# The script shows the arrows. Without it, people swipe or scroll. #}
+      <button type="button" class="slide-arrow previous" data-step="-1" aria-label="Previous photo" hidden>&#8249;</button>
+      <button type="button" class="slide-arrow next" data-step="1" aria-label="Next photo" hidden>&#8250;</button>
+    </div>
     <a href="/rooms/{{ listing.id }}">
-      <img src="{{ listing.photos[0].photo_key|image_url }}" alt="" loading="lazy">
-      <span class="badge match">{{ scored.match.percent }}% match</span>
+      {% if scored.match %}<span class="badge match">{{ scored.match.percent }}% match</span>{% endif %}
       <h2>{{ listing.title }}</h2>
     </a>
     <p><strong>{{ listing.rent|rupees }}</strong> a month</p>
     <p>{{ listing.locality.name }}, {{ listing.locality.city.name }}</p>
     <p>{{ listing.room_type|label }} room, {{ listing.flat_type|label }}</p>
     <p class="hint">{{ "ID verified" if listing.lister.is_id_verified else "ID not verified" }}</p>
+    {% if not current_user %}
+    <p class="contact"><a class="button" href="/login?next=/rooms/{{ listing.id }}">Contact</a></p>
+    {% elif not current_user.is_admin %}
+    <p class="contact"><a class="button" href="/rooms/{{ listing.id }}#contact">Contact</a></p>
+    {% endif %}
   </li>
   {% endfor %}
 </ul>
 <nav class="actions" aria-label="Pages">
-  {% if results.number > 1 %}<a href="/search?{{ request.url.include_query_params(page=results.number - 1).query }}">Previous</a>{% endif %}
-  {% if results.has_next %}<a href="/search?{{ request.url.include_query_params(page=results.number + 1).query }}">Next</a>{% endif %}
+  {% if results.number > 1 %}<a href="/?{{ request.url.include_query_params(page=results.number - 1).query }}">Previous</a>{% endif %}
+  {% if results.has_next %}<a href="/?{{ request.url.include_query_params(page=results.number + 1).query }}">Next</a>{% endif %}
 </nav>
 {% endif %}
 {% endblock %}

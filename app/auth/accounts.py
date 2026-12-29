@@ -17,6 +17,12 @@ from app.core.settings import get_settings
 from app.core.tokens import is_same_secret
 
 LOGINS_PER_EMAIL = RateLimit("login", max_attempts=10, window=timedelta(minutes=15))
+# Every signup sends an email, so this protects the email quota if the invite code gets around.
+SIGNUPS = RateLimit("signup", max_attempts=20, window=timedelta(hours=1))
+# Lower than the site's limit, and slows guessing of the invite code.
+SIGNUPS_PER_VISITOR = RateLimit("signup_visitor", max_attempts=5, window=timedelta(hours=1))
+# After this, a new signup may take the email or phone of an account nobody verified.
+UNVERIFIED_ACCOUNT_LIFETIME = timedelta(days=1)
 PASSWORD_CHANGES = RateLimit("change_password", max_attempts=10, window=timedelta(minutes=15))
 
 
@@ -46,8 +52,14 @@ DUPLICATE_ERRORS = {
 }
 
 
-def create_account(session: Session, form: SignupForm) -> User:
+def create_account(session: Session, form: SignupForm, visitor_address: str) -> User:
+    # The visitor first, so someone who is already blocked does not use up the site's limit.
+    count_attempt(session, SIGNUPS_PER_VISITOR, visitor_address)
     _require_invite_code(form.invite_code)
+    # After the code check, so people without the code cannot use up the site's limit.
+    count_attempt(session, SIGNUPS, "site")
+    oldest_kept = datetime.now(UTC) - UNVERIFIED_ACCOUNT_LIFETIME
+    repository.delete_abandoned_accounts(session, form.email, form.phone, oldest_kept)
     user = User(
         full_name=form.full_name,
         email=form.email,

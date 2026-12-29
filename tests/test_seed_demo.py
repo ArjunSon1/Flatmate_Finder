@@ -25,7 +25,7 @@ def test_demo_data_can_be_added_twice(session: Session) -> None:
 def test_demo_seeker_finds_rooms(visitor: Visitor, session: Session) -> None:
     seed_demo(session, FakeFileStore(), PASSWORD)
     visitor.log_in("sana@example.com", PASSWORD)
-    page = visitor.open("/search")
+    page = visitor.open("/")
     assert "Sunny room near the park" in page.text
     assert "Room close to the metro" not in page.text
 

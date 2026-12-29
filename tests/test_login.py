@@ -22,9 +22,9 @@ def _is_logged_in(visitor: Visitor) -> bool:
     return visitor.open("/home").url.path == "/home"
 
 
-def test_login_opens_the_home_page(visitor: Visitor) -> None:
+def test_login_opens_the_room_list(visitor: Visitor) -> None:
     visitor.log_out()
-    assert visitor.log_in(email=" ASHA@example.com ").url.path == "/home"
+    assert visitor.log_in(email=" ASHA@example.com ").url.path == "/"
 
 
 def test_home_needs_a_login(visitor: Visitor) -> None:
@@ -75,7 +75,7 @@ def test_tenth_login_attempt_is_allowed(visitor: Visitor) -> None:
     visitor.log_out()
     for _ in range(9):
         visitor.log_in(password="wrong password")
-    assert visitor.log_in().url.path == "/home"
+    assert visitor.log_in().url.path == "/"
 
 
 def test_eleventh_login_attempt_is_blocked(visitor: Visitor) -> None:
@@ -94,9 +94,9 @@ def test_login_works_again_after_the_window(visitor: Visitor, session: Session) 
         update(RateLimitCounter).values(window_started_at=started_at - timedelta(minutes=15))
     )
     session.commit()
-    assert visitor.log_in().url.path == "/home"
+    assert visitor.log_in().url.path == "/"
 
 
 @pytest.mark.parametrize("path", ["/login", "/signup", "/verify-email"])
 def test_verified_user_skips_the_entry_pages(visitor: Visitor, path: str) -> None:
-    assert visitor.open(path).url.path == "/home"
+    assert visitor.open(path).url.path == "/"

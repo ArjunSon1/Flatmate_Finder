@@ -1,31 +1,57 @@
-{% from "forms.html" import csrf_field %}
+{% from "forms.html" import csrf_field, saved_notice %}
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Flatmate Finder{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='logo.svg').path }}">
     <link rel="stylesheet" href="{{ url_for('static', path='app.css').path }}">
     {% block head %}{% endblock %}
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="{{ '/home' if current_user else '/' }}">Flatmate Finder</a>
+      <a class="brand" href="/"><img src="{{ url_for('static', path='logo.svg').path }}" alt="" width="36" height="36">Flatmate Finder</a>
       <nav aria-label="Account">
         {% if current_user %}
-        {% if current_user.is_admin %}<a href="/admin/verifications">ID queue</a>{% else %}<a href="/search">Find a room</a><a href="/requests">Requests</a><a href="/my-listings">My listings</a><a href="/profile">Profile</a>{% endif %}
+        {% if current_user.is_admin %}<a href="/admin/verifications">ID queue</a>{% else %}<a href="/">Find a room</a><a href="/requests">Requests</a><a href="/my-listings">My listings</a><a href="/profile">Profile</a><a href="/home">My account</a>{% endif %}
         <form method="post" action="/logout">
           {{ csrf_field(csrf_token) }}
           <button class="link-button">Log out</button>
         </form>
         {% else %}
-        <a href="/login">Log in</a>
-        <a href="/signup">Sign up</a>
+        <a class="button outline" href="/login">Log in</a>
+        <a class="button" href="/signup">Sign up</a>
         {% endif %}
       </nav>
     </header>
-    <main id="main">{% block content %}{% endblock %}</main>
-    <footer class="site-footer">Never pay before visiting the flat in person.</footer>
+    <main id="main">{{ saved_notice(request.query_params.get("saved")) }}{% block content %}{% endblock %}</main>
+    <footer class="site-footer">
+      <div class="footer-columns">
+        <div>
+          <p class="footer-title">Flatmate Finder</p>
+          <p>Find a room, and people you can live with.</p>
+        </div>
+        <nav aria-label="Footer">
+          <p class="footer-title">Explore</p>
+          <ul>
+            <li><a href="/">Find a room</a></li>
+            {% if not current_user or not current_user.is_admin %}
+            <li><a href="/requests">Requests</a></li>
+            <li><a href="/my-listings">My listings</a></li>
+            <li><a href="/my-listings/new">List a room</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% if contact_email %}
+        <div>
+          <p class="footer-title">Contact us</p>
+          <p><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+        </div>
+        {% endif %}
+      </div>
+      <p class="footer-warning">Never pay before visiting the flat in person.</p>
+    </footer>
   </body>
 </html>

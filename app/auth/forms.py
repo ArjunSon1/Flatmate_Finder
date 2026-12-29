@@ -6,7 +6,7 @@ from pydantic import AfterValidator, BaseModel, field_validator
 
 INDIAN_MOBILE = re.compile(r"[6-9]\d{9}", re.ASCII)
 MAX_NAME_LENGTH = 100
-MIN_PASSWORD_LENGTH = 10
+MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
 
 

@@ -1,7 +1,12 @@
+from datetime import timedelta
+
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.auth.accounts import SIGNUPS, SIGNUPS_PER_VISITOR
+from app.core.clock import utc_now
+from app.core.rate_limits import count_attempt
 from app.models import NotificationLog, User
 from app.notifications.models import NotificationStatus
 from tests.helpers import PASSWORD, SIGNUP_FIELDS, FakeEmailSender, Visitor
@@ -21,10 +26,99 @@ def test_signup_emails_a_code(visitor: Visitor, emails: FakeEmailSender) -> None
     assert len(emails.latest_code()) == 6
 
 
+@pytest.mark.parametrize(("earlier_signups", "accounts"), [(19, 1), (20, 0)])
+def test_site_accepts_twenty_signups_an_hour(
+    visitor: Visitor, session: Session, earlier_signups: int, accounts: int
+) -> None:
+    for _ in range(earlier_signups):
+        count_attempt(session, SIGNUPS, "site")
+    visitor.sign_up()
+    assert _count_users(session) == accounts
+
+
+@pytest.mark.parametrize(("earlier_signups", "accounts"), [(4, 1), (5, 0)])
+def test_one_visitor_gets_five_signups_an_hour(
+    visitor: Visitor, session: Session, earlier_signups: int, accounts: int
+) -> None:
+    for _ in range(earlier_signups):
+        count_attempt(session, SIGNUPS_PER_VISITOR, "203.0.113.7")
+    visitor.client.headers["CF-Connecting-IP"] = "203.0.113.7"
+    visitor.sign_up()
+    assert _count_users(session) == accounts
+
+
+def test_blocked_visitor_does_not_use_up_the_site_limit(
+    visitor: Visitor, other_visitor: Visitor, session: Session
+) -> None:
+    for _ in range(19):
+        count_attempt(session, SIGNUPS, "site")
+    for _ in range(5):
+        count_attempt(session, SIGNUPS_PER_VISITOR, "203.0.113.7")
+    visitor.client.headers["CF-Connecting-IP"] = "203.0.113.7"
+    visitor.sign_up()
+    other_visitor.client.headers["CF-Connecting-IP"] = "203.0.113.8"
+    other_visitor.sign_up()
+    assert _count_users(session) == 1
+
+
+def _age_accounts(session: Session, age: timedelta) -> None:
+    session.execute(update(User).values(created_at=utc_now() - age))
+    session.commit()
+
+
+@pytest.mark.parametrize(
+    "taken", [{"phone": "9123456789"}, {"email": "ravi@example.com"}], ids=["email", "phone"]
+)
+def test_old_unverified_account_gives_way_to_a_new_signup(
+    visitor: Visitor, other_visitor: Visitor, session: Session, taken: dict[str, str]
+) -> None:
+    visitor.sign_up()
+    _age_accounts(session, timedelta(days=1, minutes=1))
+    assert other_visitor.sign_up(**taken).url.path == "/verify-email"
+    assert _count_users(session) == 1
+
+
+def test_recent_unverified_account_is_kept(
+    visitor: Visitor, other_visitor: Visitor, session: Session
+) -> None:
+    visitor.sign_up()
+    _age_accounts(session, timedelta(hours=23))
+    assert other_visitor.sign_up().status_code == 422
+    assert _count_users(session) == 1
+
+
+def test_old_verified_account_is_kept(
+    visitor: Visitor, other_visitor: Visitor, session: Session, emails: FakeEmailSender
+) -> None:
+    visitor.sign_up()
+    visitor.submit("/verify-email", code=emails.latest_code())
+    _age_accounts(session, timedelta(days=30))
+    assert other_visitor.sign_up().status_code == 422
+    assert _count_users(session) == 1
+
+
+def test_signup_page_explains_the_invite_code(visitor: Visitor) -> None:
+    assert "Ask a member for the code." in visitor.open("/signup").text
+
+
 def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> None:
     page = visitor.sign_up(invite_code="guess")
     assert "This invite code is not right." in page.text
     assert _count_users(session) == 0
+
+
+def test_wrong_invite_code_does_not_use_up_the_site_limit(
+    visitor: Visitor, session: Session
+) -> None:
+    for _ in range(19):
+        count_attempt(session, SIGNUPS, "site")
+    visitor.sign_up(invite_code="guess")
+    visitor.sign_up()
+    assert _count_users(session) == 1
+
+
+def test_eight_character_password_is_enough(visitor: Visitor) -> None:
+    assert visitor.sign_up(password="x" * 8).url.path == "/verify-email"
 
 
 @pytest.mark.parametrize(
@@ -34,7 +128,7 @@ def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> No
         ("email", "asha@", "Enter a valid email address."),
         ("phone", "1234567890", "Enter a 10-digit Indian mobile number."),
         ("phone", "987654321", "Enter a 10-digit Indian mobile number."),
-        ("password", "x" * 9, "Use at least 10 characters."),
+        ("password", "x" * 7, "Use at least 8 characters."),
         ("password", "x" * 129, "Use at most 128 characters."),
     ],
 )

@@ -2,6 +2,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.auth.models import VerificationStatus
@@ -9,7 +10,7 @@ from app.core.clock import utc_now
 from app.listings.models import ListingResident, ListingStatus, RoomType
 from app.locations.repository import find_city_by_name
 from app.matching.repository import load_weights
-from app.models import FactorWeight, LifestylePreferences, Listing, Profile, User
+from app.models import City, FactorWeight, LifestylePreferences, Listing, Profile, User
 from app.profiles.models import FoodHabit, Gender, GenderPreference, Occupation
 from tests.helpers import Visitor, add_listing, add_member
 
@@ -36,7 +37,7 @@ def _change_seeker(session: Session, **changes: Any) -> None:
 
 
 def _titles(visitor: Visitor, **filters: Any) -> list[str]:
-    page = visitor.client.get("/search", params=filters or None)
+    page = visitor.client.get("/", params=filters or None)
     assert page.status_code == 200
     return [part.split("</h2>")[0] for part in page.text.split("<h2>")[1:]]
 
@@ -240,7 +241,7 @@ def test_long_results_are_split_into_pages(
 def test_invalid_filter_never_breaks_the_page(
     visitor: Visitor, session: Session, seeker: User, changes: dict[str, Any]
 ) -> None:
-    page = visitor.client.get("/search", params=_filters(session, **changes))
+    page = visitor.client.get("/", params=_filters(session, **changes))
     assert page.status_code == 422
     assert "Find a room" in page.text
 
@@ -261,7 +262,7 @@ def test_room_page_hides_the_address_and_contact_details(
     visitor: Visitor, session: Session, seeker: User, lister: User
 ) -> None:
     listing = add_listing(session, lister)
-    for path in ("/search", f"/rooms/{listing.id}", f"/members/{lister.id}"):
+    for path in ("/", f"/rooms/{listing.id}", f"/members/{lister.id}"):
         page = visitor.open(path)
         assert page.status_code == 200
         for secret in (listing.address, lister.phone, lister.email):
@@ -285,6 +286,56 @@ def test_member_page_needs_a_visible_room(
     assert "Leela Lister, " in visitor.open(f"/members/{lister.id}").text
 
 
-@pytest.mark.parametrize("path", ["/search", "/rooms/1", "/members/1"])
-def test_rooms_and_members_need_a_login(visitor: Visitor, path: str) -> None:
+@pytest.mark.parametrize("path", ["/members/1", "/requests"])
+def test_members_and_requests_need_a_login(visitor: Visitor, path: str) -> None:
     assert visitor.open(path).url.path == "/login"
+
+
+def test_guest_sees_every_live_room_newest_first(
+    visitor: Visitor, session: Session, lister: User
+) -> None:
+    other = add_member(session, "ravi@example.com", gender=Gender.MALE)
+    add_listing(session, lister, title="Old", listed_at=utc_now() - timedelta(days=1))
+    add_listing(session, other, title="New", rent=90000, gender_preference=GenderPreference.MALE)
+    assert _titles(visitor) == ["New", "Old"]
+    assert "% match" not in visitor.open("/").text
+
+
+def test_guest_can_filter_by_budget_alone(visitor: Visitor, session: Session, lister: User) -> None:
+    add_listing(session, lister, rent=9000)
+    assert _titles(visitor, city_id="", budget_max=8999) == []
+    assert _titles(visitor, city_id="", budget_max=9000) == ["Sunny room"]
+
+
+def test_guest_is_offered_only_active_cities(client: TestClient, session: Session) -> None:
+    session.add_all([City(name="Jaipur"), City(name="Hiddenville", is_active=False)])
+    session.commit()
+    page = client.get("/").text
+    assert "Jaipur" in page
+    assert "Hiddenville" not in page
+
+
+def test_old_search_address_keeps_its_filters(client: TestClient) -> None:
+    page = client.get("/search?sort=newest")
+    assert (page.url.path, page.url.query) == ("/", b"sort=newest")
+
+
+def test_guest_sees_a_room_but_not_the_people_in_it(
+    visitor: Visitor, session: Session, lister: User
+) -> None:
+    listing = add_listing(session, lister)
+    _add_resident(session, listing, Gender.MALE)
+    page = visitor.open(f"/rooms/{listing.id}")
+    assert page.status_code == 200
+    assert "No loud music" in page.text
+    assert f"/login?next=/rooms/{listing.id}" in page.text
+    for private in ("Leela Lister", "Dev,", "/members/", listing.address, lister.phone):
+        assert private not in page.text
+
+
+def test_card_holds_every_photo_of_the_room(
+    visitor: Visitor, session: Session, lister: User
+) -> None:
+    add_listing(session, lister, photos=5)
+    page = visitor.open("/").text
+    assert all(f"photo-{number}" in page for number in range(5))

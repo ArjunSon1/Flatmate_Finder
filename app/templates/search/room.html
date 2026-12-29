@@ -5,7 +5,7 @@
 {% block title %}{{ listing.title }} · Flatmate Finder{% endblock %}
 {% block content %}
 <h1>{{ listing.title }}</h1>
-<p>{{ listing.locality.name }}, {{ listing.locality.city.name }} <span class="badge">{{ scored.match.percent }}% match</span></p>
+<p>{{ listing.locality.name }}, {{ listing.locality.city.name }} {% if is_member %}<span class="badge">{{ scored.match.percent }}% match</span>{% endif %}</p>
 <ul class="photo-grid room-photos">
   {% for photo in listing.photos %}<li><a href="{{ photo.photo_key|image_url }}"><img src="{{ photo.photo_key|image_url }}" alt="Photo {{ loop.index }} of the flat"></a></li>{% endfor %}
 </ul>
@@ -26,9 +26,16 @@
     <h3>House rules</h3>
     <p class="keep-lines">{{ listing.house_rules }}</p>
   </section>
-  <section class="card">
+  <section class="card" id="contact">
     <h2>Interested?</h2>
-    {% if reason_against_request %}
+    {% if current_user and current_user.is_admin %}
+    <p>Admin accounts cannot contact listers.</p>
+    {% elif not current_user %}
+    <p>Log in to contact the lister and to see who lives here.</p>
+    <p class="actions"><a class="button" href="/login?next=/rooms/{{ listing.id }}">Log in to contact</a> <a class="button outline" href="/signup?next=/rooms/{{ listing.id }}">Sign up</a></p>
+    {% elif not is_member %}
+    <p><a href="/home">Finish setting up</a> to contact the lister and to see who lives here.</p>
+    {% elif reason_against_request %}
     <p>{{ reason_against_request }} <a href="/requests">See your requests</a></p>
     {% else %}
     <form method="post" action="/rooms/{{ listing.id }}/request">
@@ -38,6 +45,7 @@
     </form>
     {% endif %}
   </section>
+  {% if is_member %}
   <section class="card">
     <h2>Why {{ scored.match.percent }}%?</h2>
     <ul>
@@ -55,5 +63,6 @@
       {% endfor %}
     </ul>
   </section>
+  {% endif %}
 </div>
 {% endblock %}
