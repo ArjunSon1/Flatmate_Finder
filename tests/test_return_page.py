@@ -1,7 +1,8 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from tests.helpers import FakeEmailSender, Visitor, add_member
+from app.profiles.models import GenderPreference
+from tests.helpers import FakeEmailSender, Visitor, add_listing, add_member
 
 
 def test_login_returns_to_the_chosen_room(visitor: Visitor, session: Session) -> None:
@@ -34,3 +35,15 @@ def test_only_a_room_page_can_be_returned_to(visitor: Visitor, session: Session,
     add_member(session)
     visitor.open(f"/login?next={page}")
     assert visitor.log_in().url.path == "/"
+
+
+def test_room_ruled_out_by_the_profile_is_explained_after_login(
+    visitor: Visitor, session: Session
+) -> None:
+    add_member(session)
+    lister = add_member(session, "lister@example.com")
+    room = add_listing(session, lister, gender_preference=GenderPreference.MALE)
+    visitor.open(f"/login?next=/rooms/{room.id}")
+    page = visitor.log_in()
+    assert page.status_code == 404
+    assert "do not match your profile" in page.text
