@@ -7,6 +7,7 @@ from app.auth.models import VerificationStatus
 from app.core.clock import today_in_india
 from app.locations.repository import find_city_by_name
 from app.models import LifestylePreferences, Profile, User
+from scripts.seed_locations import seed_locations
 from tests.helpers import (
     LIFESTYLE_FIELDS,
     PROFILE_FIELDS,
@@ -16,6 +17,8 @@ from tests.helpers import (
     add_member,
     make_photo,
 )
+
+SAVED = "Your changes have been saved."
 
 
 @pytest.fixture
@@ -42,7 +45,21 @@ def test_onboarding_goes_from_profile_to_lifestyle_to_home(
 ) -> None:
     page = newcomer.submit("/profile", make_photo(), **PROFILE_FIELDS)
     assert page.url.path == "/lifestyle"
+    assert "Profile saved. One more step." in page.text
     assert session.query(Profile).one().languages == ["hindi", "english"]
+
+
+def test_first_lifestyle_answers_finish_the_setup(newcomer: Visitor, session: Session) -> None:
+    newcomer.submit("/profile", make_photo(), **PROFILE_FIELDS)
+    page = newcomer.submit("/lifestyle", **_lifestyle_fields(session))
+    assert page.url.path == "/home"
+    assert SAVED in page.text
+
+
+def test_editing_the_profile_is_confirmed(visitor: Visitor, member: User) -> None:
+    page = visitor.submit("/profile", make_photo(), **PROFILE_FIELDS)
+    assert page.url.path == "/profile"
+    assert SAVED in page.text
 
 
 def test_profile_needs_a_photo(newcomer: Visitor) -> None:
@@ -117,6 +134,7 @@ def test_identity_is_locked_during_and_after_id_review(
 
 
 def _lifestyle_fields(session: Session, city: str = "Jaipur") -> dict[str, object]:
+    seed_locations(session)
     found = find_city_by_name(session, city)
     assert found is not None
     return {**LIFESTYLE_FIELDS, "city_id": found.id, "locality_ids": [found.localities[0].id]}
@@ -124,7 +142,9 @@ def _lifestyle_fields(session: Session, city: str = "Jaipur") -> dict[str, objec
 
 def test_lifestyle_answers_are_saved(visitor: Visitor, member: User, session: Session) -> None:
     fields = _lifestyle_fields(session, "Delhi")
-    assert visitor.submit("/lifestyle", **fields).url.path == "/home"
+    page = visitor.submit("/lifestyle", **fields)
+    assert page.url.path == "/lifestyle"
+    assert SAVED in page.text
     saved = session.get_one(LifestylePreferences, member.id)
     assert (saved.city.name, saved.localities[0].name) == ("Delhi", "Dwarka")
     assert saved.drinking == "occasionally"

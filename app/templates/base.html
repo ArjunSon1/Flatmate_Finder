@@ -1,4 +1,4 @@
-{% from "forms.html" import csrf_field %}
+{% from "forms.html" import csrf_field, saved_notice %}
 <!doctype html>
 <html lang="en">
   <head>
@@ -25,7 +25,7 @@
         {% endif %}
       </nav>
     </header>
-    <main id="main">{% block content %}{% endblock %}</main>
+    <main id="main">{{ saved_notice(request.query_params.get("saved")) }}{% block content %}{% endblock %}</main>
     <footer class="site-footer">Never pay before visiting the flat in person.</footer>
   </body>
 </html>

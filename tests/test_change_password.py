@@ -16,6 +16,7 @@ def logged_in(visitor: Visitor, session: Session) -> None:
 def test_new_password_replaces_the_old_one(visitor: Visitor) -> None:
     page = visitor.submit("/change-password", current_password=PASSWORD, new_password=NEW_PASSWORD)
     assert page.url.path == "/home"
+    assert "Your password has been changed." in page.text
     visitor.log_out()
     assert visitor.log_in().status_code == 422
     assert visitor.log_in(password=NEW_PASSWORD).url.path == "/home"

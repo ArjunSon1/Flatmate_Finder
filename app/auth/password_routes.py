@@ -34,6 +34,6 @@ def change_password(
     except RateLimitExceeded:
         messages = {"current_password": "Too many attempts. Try again in 15 minutes."}
         return render_invalid_form(request, TEMPLATE, {}, messages)
-    response = redirect_to("/home")
+    response = redirect_to("/home?saved=password")
     start_login(session, response, user)
     return response
