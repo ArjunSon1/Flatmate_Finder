@@ -27,11 +27,13 @@ a { color: var(--accent); }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; font-weight: 800; text-decoration: none; }
 .site-footer { padding: 2rem 1rem 1rem; color: var(--page); background: var(--ink); }
 .site-footer a { color: var(--surface); }
-.footer-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; max-width: 72rem; margin: 0 auto; }
+.footer-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; margin: 0 auto; }
 .footer-columns p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 .footer-columns ul { margin: 0; padding: 0; list-style: none; line-height: 2; }
 .footer-title { font-weight: 800; }
-.footer-warning { max-width: 72rem; margin: 1.5rem auto 0; padding-top: 1rem; text-align: center; border-top: 1px solid var(--muted); }
+/* 70rem is the width of main without its padding. */
+.footer-columns, .footer-warning { max-width: 70rem; }
+.footer-warning { margin: 1.5rem auto 0; padding-top: 1rem; text-align: center; border-top: 1px solid var(--muted); }
 .banner { padding: 1.25rem 1.5rem; font-size: 1.125rem; font-weight: 600; color: var(--surface); background: var(--accent); border-radius: 0.75rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
 .chips li { padding: 0.25rem 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
