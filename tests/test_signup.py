@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth.accounts import SIGNUPS
+from app.auth.accounts import SIGNUPS, SIGNUPS_PER_VISITOR
 from app.core.rate_limits import count_attempt
 from app.models import NotificationLog, User
 from app.notifications.models import NotificationStatus
@@ -31,6 +31,31 @@ def test_site_accepts_twenty_signups_an_hour(
         count_attempt(session, SIGNUPS, "site")
     visitor.sign_up()
     assert _count_users(session) == accounts
+
+
+@pytest.mark.parametrize(("earlier_signups", "accounts"), [(4, 1), (5, 0)])
+def test_one_visitor_gets_five_signups_an_hour(
+    visitor: Visitor, session: Session, earlier_signups: int, accounts: int
+) -> None:
+    for _ in range(earlier_signups):
+        count_attempt(session, SIGNUPS_PER_VISITOR, "203.0.113.7")
+    visitor.client.headers["CF-Connecting-IP"] = "203.0.113.7"
+    visitor.sign_up()
+    assert _count_users(session) == accounts
+
+
+def test_blocked_visitor_does_not_use_up_the_site_limit(
+    visitor: Visitor, other_visitor: Visitor, session: Session
+) -> None:
+    for _ in range(19):
+        count_attempt(session, SIGNUPS, "site")
+    for _ in range(5):
+        count_attempt(session, SIGNUPS_PER_VISITOR, "203.0.113.7")
+    visitor.client.headers["CF-Connecting-IP"] = "203.0.113.7"
+    visitor.sign_up()
+    other_visitor.client.headers["CF-Connecting-IP"] = "203.0.113.8"
+    other_visitor.sign_up()
+    assert _count_users(session) == 1
 
 
 def test_eight_character_password_is_enough(visitor: Visitor) -> None:

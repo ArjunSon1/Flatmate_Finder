@@ -122,7 +122,7 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 
 ## Sign up locally
 
-Anyone can sign up, up to 20 new accounts an hour for the whole site.
+Anyone can sign up, up to 5 new accounts an hour for each visitor and 20 for the whole site.
 
 The email code is printed in the terminal that runs the app.
 

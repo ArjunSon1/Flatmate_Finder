@@ -41,7 +41,8 @@ def sign_up(
     request: Request, session: DbSession, email_sender: EmailSenderDep, fields: TextFields
 ) -> Response:
     try:
-        user = accounts.create_account(session, validate_form(SignupForm, fields))
+        form = validate_form(SignupForm, fields)
+        user = accounts.create_account(session, form, _find_visitor_address(request))
     except FormError as error:
         return render_invalid_form(request, "auth/signup.html", fields, error.messages)
     except accounts.SignupRejected as error:
@@ -55,6 +56,15 @@ def sign_up(
     response = redirect_to("/verify-email" if code_was_sent else "/verify-email?email=failed")
     start_login(session, response, user)
     return response
+
+
+def _find_visitor_address(request: Request) -> str:
+    """On Render, Cloudflare sets this header itself. A visitor can fake X-Forwarded-For."""
+    address = request.headers.get("cf-connecting-ip")
+    if not address and request.client:
+        address = request.client.host
+    # No longer than an IPv6 address, so a made-up value cannot overflow the counter's key.
+    return (address or "unknown")[:45]
 
 
 def _send_first_code(session: Session, email_sender: EmailSender, user: User) -> bool:

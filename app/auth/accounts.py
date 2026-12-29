@@ -16,8 +16,9 @@ from app.core.rate_limits import RateLimit, count_attempt
 
 LOGINS_PER_EMAIL = RateLimit("login", max_attempts=10, window=timedelta(minutes=15))
 # Anyone may sign up and every signup sends an email, so this protects the email quota.
-# Counted for the whole site, because a visitor's address can be faked.
 SIGNUPS = RateLimit("signup", max_attempts=20, window=timedelta(hours=1))
+# Lower than the site's limit, so one visitor cannot use it all up.
+SIGNUPS_PER_VISITOR = RateLimit("signup_visitor", max_attempts=5, window=timedelta(hours=1))
 PASSWORD_CHANGES = RateLimit("change_password", max_attempts=10, window=timedelta(minutes=15))
 
 
@@ -43,7 +44,9 @@ DUPLICATE_ERRORS = {
 }
 
 
-def create_account(session: Session, form: SignupForm) -> User:
+def create_account(session: Session, form: SignupForm, visitor_address: str) -> User:
+    # The visitor first, so someone who is already blocked does not use up the site's limit.
+    count_attempt(session, SIGNUPS_PER_VISITOR, visitor_address)
     count_attempt(session, SIGNUPS, "site")
     user = User(
         full_name=form.full_name,
