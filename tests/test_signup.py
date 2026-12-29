@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.auth.accounts import SIGNUPS, SIGNUPS_PER_VISITOR
+from app.core.clock import utc_now
 from app.core.rate_limits import count_attempt
 from app.models import NotificationLog, User
 from app.notifications.models import NotificationStatus
@@ -55,6 +58,42 @@ def test_blocked_visitor_does_not_use_up_the_site_limit(
     visitor.sign_up()
     other_visitor.client.headers["CF-Connecting-IP"] = "203.0.113.8"
     other_visitor.sign_up()
+    assert _count_users(session) == 1
+
+
+def _age_accounts(session: Session, age: timedelta) -> None:
+    session.execute(update(User).values(created_at=utc_now() - age))
+    session.commit()
+
+
+@pytest.mark.parametrize(
+    "taken", [{"phone": "9123456789"}, {"email": "ravi@example.com"}], ids=["email", "phone"]
+)
+def test_old_unverified_account_gives_way_to_a_new_signup(
+    visitor: Visitor, other_visitor: Visitor, session: Session, taken: dict[str, str]
+) -> None:
+    visitor.sign_up()
+    _age_accounts(session, timedelta(days=1, minutes=1))
+    assert other_visitor.sign_up(**taken).url.path == "/verify-email"
+    assert _count_users(session) == 1
+
+
+def test_recent_unverified_account_is_kept(
+    visitor: Visitor, other_visitor: Visitor, session: Session
+) -> None:
+    visitor.sign_up()
+    _age_accounts(session, timedelta(hours=23))
+    assert other_visitor.sign_up().status_code == 422
+    assert _count_users(session) == 1
+
+
+def test_old_verified_account_is_kept(
+    visitor: Visitor, other_visitor: Visitor, session: Session, emails: FakeEmailSender
+) -> None:
+    visitor.sign_up()
+    visitor.submit("/verify-email", code=emails.latest_code())
+    _age_accounts(session, timedelta(days=30))
+    assert other_visitor.sign_up().status_code == 422
     assert _count_users(session) == 1
 
 

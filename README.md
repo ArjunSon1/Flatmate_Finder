@@ -123,6 +123,8 @@ Tests drop and recreate a separate database called `flatmate_test`. Your local d
 ## Sign up locally
 
 Anyone can sign up, up to 5 new accounts an hour for each visitor and 20 for the whole site.
+An account whose email is not verified within a day gives way to a new signup with the same
+email or phone.
 
 The email code is printed in the terminal that runs the app.
 

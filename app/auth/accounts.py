@@ -19,6 +19,8 @@ LOGINS_PER_EMAIL = RateLimit("login", max_attempts=10, window=timedelta(minutes=
 SIGNUPS = RateLimit("signup", max_attempts=20, window=timedelta(hours=1))
 # Lower than the site's limit, so one visitor cannot use it all up.
 SIGNUPS_PER_VISITOR = RateLimit("signup_visitor", max_attempts=5, window=timedelta(hours=1))
+# After this, a new signup may take the email or phone of an account nobody verified.
+UNVERIFIED_ACCOUNT_LIFETIME = timedelta(days=1)
 PASSWORD_CHANGES = RateLimit("change_password", max_attempts=10, window=timedelta(minutes=15))
 
 
@@ -48,6 +50,8 @@ def create_account(session: Session, form: SignupForm, visitor_address: str) -> 
     # The visitor first, so someone who is already blocked does not use up the site's limit.
     count_attempt(session, SIGNUPS_PER_VISITOR, visitor_address)
     count_attempt(session, SIGNUPS, "site")
+    oldest_kept = datetime.now(UTC) - UNVERIFIED_ACCOUNT_LIFETIME
+    repository.delete_abandoned_accounts(session, form.email, form.phone, oldest_kept)
     user = User(
         full_name=form.full_name,
         email=form.email,
