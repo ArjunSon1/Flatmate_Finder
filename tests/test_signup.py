@@ -97,6 +97,10 @@ def test_old_verified_account_is_kept(
     assert _count_users(session) == 1
 
 
+def test_signup_page_explains_the_invite_code(visitor: Visitor) -> None:
+    assert "Ask a member for the code." in visitor.open("/signup").text
+
+
 def test_wrong_invite_code_is_rejected(visitor: Visitor, session: Session) -> None:
     page = visitor.sign_up(invite_code="guess")
     assert "This invite code is not right." in page.text

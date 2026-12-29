@@ -4,6 +4,7 @@
 {% block content %}
 <section class="card narrow">
   <h1>Sign up</h1>
+  <p>Signup is by invitation. Ask a member for the code.</p>
   <form method="post" action="/signup">
     {{ csrf_field(csrf_token) }}
     {{ problem("form-problem", messages.form) }}
