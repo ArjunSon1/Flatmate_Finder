@@ -105,7 +105,7 @@ def test_lister_publishes_a_room(page: Page, photo_file: Path) -> None:
         add_member(session, "lister@example.com")
     _log_in(page, "lister@example.com")
     page.goto("/home")
-    page.get_by_role("link", name="List a room").click()
+    page.get_by_role("main").get_by_role("link", name="List a room").click()
     page.get_by_label("Title").fill("Room with a view")
     page.get_by_label("Locality").select_option(label="Raja Park")
     page.get_by_label("Exact address").fill("Flat 3, Hidden Lane")

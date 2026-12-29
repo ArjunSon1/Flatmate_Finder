@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # Production is the default, so forgetting this setting can never weaken cookies.
     environment: Environment = Environment.PRODUCTION
 
+    # Shown in the footer. Empty hides it, so no address has to be in the public repo.
+    contact_email: str = ""
+
     # For links in emails. Render sets the second name by itself.
     site_url: str = Field(
         "http://localhost:8000", validation_alias=AliasChoices("SITE_URL", "RENDER_EXTERNAL_URL")

@@ -27,6 +27,31 @@
       </nav>
     </header>
     <main id="main">{{ saved_notice(request.query_params.get("saved")) }}{% block content %}{% endblock %}</main>
-    <footer class="site-footer">Never pay before visiting the flat in person.</footer>
+    <footer class="site-footer">
+      <div class="footer-columns">
+        <div>
+          <p class="footer-title">Flatmate Finder</p>
+          <p>Find a room, and people you can live with.</p>
+        </div>
+        <nav aria-label="Footer">
+          <p class="footer-title">Explore</p>
+          <ul>
+            <li><a href="/">Find a room</a></li>
+            {% if not current_user or not current_user.is_admin %}
+            <li><a href="/requests">Requests</a></li>
+            <li><a href="/my-listings">My listings</a></li>
+            <li><a href="/my-listings/new">List a room</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% if contact_email %}
+        <div>
+          <p class="footer-title">Contact us</p>
+          <p><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+        </div>
+        {% endif %}
+      </div>
+      <p class="footer-warning">Never pay before visiting the flat in person.</p>
+    </footer>
   </body>
 </html>

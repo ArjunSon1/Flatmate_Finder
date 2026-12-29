@@ -138,6 +138,7 @@ Enter these in Render's dashboard, never in this repo:
 | `DATABASE_URL` | The Neon connection string. Use the direct one, without `-pooler` in its name: the app keeps its own small pool |
 | `SECRET_KEY` | Render generates it. If it is missing, use at least 32 random characters |
 | `IMAGE_STORE`, `ID_STORE` and their keys | See [docs/storage-setup.md](docs/storage-setup.md) |
+| `CONTACT_EMAIL` | Shown in the footer for people to write to. Leave empty to show none |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Creates the admin account at the next start. At least 8 characters. Remove the password afterwards |
 | `EMAIL_PROVIDER` and the email keys | See [docs/email-setup.md](docs/email-setup.md). Use `disabled` until email is ready |
 
