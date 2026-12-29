@@ -62,6 +62,8 @@ fieldset.field legend { padding: 0; font-weight: 600; }
 .compare img { max-width: 100%; max-height: 24rem; }
 .site-header nav { flex-wrap: wrap; align-items: center; }
 .button { display: inline-block; padding: 0.625rem 1.25rem; font-weight: 600; color: var(--surface); background: var(--accent); border-radius: 0.5rem; text-decoration: none; }
+.button { border: 1px solid var(--accent); }
+.button.outline { color: var(--accent); background: var(--surface); }
 .steps { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
 .steps [aria-current] { font-weight: 700; color: var(--ink); text-decoration: none; }
 .photo-grid, .people { padding: 0; list-style: none; }

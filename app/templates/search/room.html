@@ -32,7 +32,7 @@
     <p>Admin accounts cannot contact listers.</p>
     {% elif not current_user %}
     <p>Log in to contact the lister and to see who lives here.</p>
-    <p class="actions"><a class="button" href="/login?next=/rooms/{{ listing.id }}">Log in to contact</a> <a href="/signup?next=/rooms/{{ listing.id }}">Sign up</a></p>
+    <p class="actions"><a class="button" href="/login?next=/rooms/{{ listing.id }}">Log in to contact</a> <a class="button outline" href="/signup?next=/rooms/{{ listing.id }}">Sign up</a></p>
     {% elif not is_member %}
     <p><a href="/home">Finish setting up</a> to contact the lister and to see who lives here.</p>
     {% elif reason_against_request %}
