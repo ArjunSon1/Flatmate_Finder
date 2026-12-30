@@ -149,6 +149,15 @@ def mark_filled(listing_id: RecordId, request: Request, listings: OwnListingsDep
     return redirect_to(MY_LISTINGS)
 
 
+@router.post("/{listing_id}/list-again")
+def list_again(listing_id: RecordId, request: Request, listings: OwnListingsDep) -> Response:
+    try:
+        listings.list_again(listing_id)
+    except ListingRuleBroken as error:
+        return _render_my_listings(request, listings, str(error))
+    return redirect_to(MY_LISTINGS)
+
+
 @router.post("/{listing_id}/delete")
 def delete(listing_id: RecordId, listings: OwnListingsDep, cleanup: PhotoCleanupDep) -> Response:
     cleanup.delete_later(listings.delete(listing_id))

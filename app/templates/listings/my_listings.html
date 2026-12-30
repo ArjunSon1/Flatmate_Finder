@@ -21,6 +21,7 @@
       {{ post_button(csrf_token, url ~ "/renew", "Renew for 30 days", "link-button") }}
       {{ post_button(csrf_token, url ~ "/fill", "Mark as filled", "link-button") }}
       {% endif %}
+      {% if listing.status == "filled" %}{{ post_button(csrf_token, url ~ "/list-again", "List again", "link-button") }}{% endif %}
       <details><summary>Delete</summary>
         <p>This removes the listing and its photos for good.</p>
         {{ post_button(csrf_token, url ~ "/delete", "Delete listing", "secondary") }}
