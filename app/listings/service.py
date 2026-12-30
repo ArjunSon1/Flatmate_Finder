@@ -141,6 +141,19 @@ class OwnListings:
             raise ListingRuleBroken("Only an active or expired listing can be renewed.")
         self._go_live(listing)
 
+    def list_again(self, listing_id: int) -> None:
+        """For a room that fell through, or was marked as filled by mistake.
+
+        Requests closed at that time stay closed, but those people can send a new one.
+        """
+        lock_user(self._session, self._user)
+        listing = self.get(listing_id)
+        if listing.status is ListingStatus.ACTIVE:
+            return  # A double click.
+        if listing.status is not ListingStatus.FILLED:
+            raise ListingRuleBroken("Only a filled listing can be listed again.")
+        self._go_live(listing)
+
     def _go_live(self, listing: Listing) -> None:
         """Needs a lock on the user. Without it, two fast clicks could beat the limit."""
         if repository.count_other_live_listings(self._session, listing) >= MAX_LIVE_LISTINGS:

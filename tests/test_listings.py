@@ -200,6 +200,7 @@ def test_active_listing_can_be_renewed_at_the_limit(
         (ListingStatus.DRAFT, "renew"),
         (ListingStatus.DRAFT, "fill"),
         (ListingStatus.FILLED, "renew"),
+        (ListingStatus.DRAFT, "list-again"),
     ],
 )
 def test_impossible_status_change_is_refused(
@@ -216,6 +217,32 @@ def test_filled_listing_cannot_be_published_again(
     listing = add_listing(session, lister, status=ListingStatus.FILLED)
     visitor.submit(f"{MY_LISTINGS}/{listing.id}/publish")
     assert listing.status is ListingStatus.FILLED
+
+
+def test_filled_listing_can_be_listed_again(
+    visitor: Visitor, session: Session, lister: User
+) -> None:
+    listing = add_listing(session, lister, status=ListingStatus.FILLED)
+    _expire(session, listing)
+    visitor.submit(f"{MY_LISTINGS}/{listing.id}/list-again")
+    assert listing.is_live
+    assert listing.days_left == 30
+
+
+def test_listing_again_checks_the_limit(visitor: Visitor, session: Session, lister: User) -> None:
+    filled = add_listing(session, lister, status=ListingStatus.FILLED)
+    for _ in range(3):
+        add_listing(session, lister)
+    page = visitor.submit(f"{MY_LISTINGS}/{filled.id}/list-again")
+    assert "You already have 3 active listings." in page.text
+    assert filled.status is ListingStatus.FILLED
+
+
+def test_marking_as_filled_asks_first(visitor: Visitor, session: Session, lister: User) -> None:
+    add_listing(session, lister)
+    page = visitor.open(MY_LISTINGS)
+    assert "closes its pending requests" in page.text
+    assert "Yes, it is filled" in page.text
 
 
 def test_deleted_listing_disappears_with_its_photos(
@@ -265,7 +292,7 @@ def test_other_members_cannot_open_the_edit_pages(
 
 
 @pytest.mark.parametrize(
-    "action", ["edit", "photos", "residents", "publish", "renew", "fill", "delete"]
+    "action", ["edit", "photos", "residents", "publish", "renew", "fill", "list-again", "delete"]
 )
 def test_other_members_cannot_change_a_listing(
     visitor: Visitor, session: Session, lister: User, action: str

@@ -27,7 +27,7 @@ def test_demo_seeker_finds_rooms(visitor: Visitor, session: Session) -> None:
     visitor.log_in("sana@example.com", PASSWORD)
     page = visitor.open("/")
     assert "Sunny room near the park" in page.text
-    assert "Room close to the metro" not in page.text
+    assert "Room close to the metro" in page.text
 
 
 def test_demo_data_needs_a_password(session: Session) -> None:

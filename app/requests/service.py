@@ -71,7 +71,8 @@ class InterestRequests:
         if len(message) > MAX_MESSAGE_LENGTH:
             raise RequestRuleBroken(f"Use at most {MAX_MESSAGE_LENGTH} characters.")
         lock_user(self._session, self._user)
-        if find_room(self._session, self._member, listing_id) is None:
+        room = find_room(self._session, self._member, listing_id)
+        if room is None or room.listing.lister_id == self._user.id:
             raise NotFound
         if not repository.lock_listing(self._session, listing_id).is_live:
             raise NotFound
