@@ -292,7 +292,7 @@ def test_other_members_cannot_open_the_edit_pages(
 
 
 @pytest.mark.parametrize(
-    "action", ["edit", "photos", "residents", "publish", "renew", "fill", "delete"]
+    "action", ["edit", "photos", "residents", "publish", "renew", "fill", "list-again", "delete"]
 )
 def test_other_members_cannot_change_a_listing(
     visitor: Visitor, session: Session, lister: User, action: str
