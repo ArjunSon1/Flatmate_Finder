@@ -19,7 +19,10 @@
       {% if listing.status == "draft" %}{{ post_button(csrf_token, url ~ "/publish", "Publish", "link-button") }}{% endif %}
       {% if listing.status == "active" %}
       {{ post_button(csrf_token, url ~ "/renew", "Renew for 30 days", "link-button") }}
-      {{ post_button(csrf_token, url ~ "/fill", "Mark as filled", "link-button") }}
+      <details><summary>Mark as filled</summary>
+        <p>This hides the room and closes its pending requests. You can list it again later.</p>
+        {{ post_button(csrf_token, url ~ "/fill", "Yes, it is filled", "secondary") }}
+      </details>
       {% endif %}
       {% if listing.status == "filled" %}{{ post_button(csrf_token, url ~ "/list-again", "List again", "link-button") }}{% endif %}
       <details><summary>Delete</summary>

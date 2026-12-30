@@ -238,6 +238,13 @@ def test_listing_again_checks_the_limit(visitor: Visitor, session: Session, list
     assert filled.status is ListingStatus.FILLED
 
 
+def test_marking_as_filled_asks_first(visitor: Visitor, session: Session, lister: User) -> None:
+    add_listing(session, lister)
+    page = visitor.open(MY_LISTINGS)
+    assert "closes its pending requests" in page.text
+    assert "Yes, it is filled" in page.text
+
+
 def test_deleted_listing_disappears_with_its_photos(
     visitor: Visitor, draft: Listing, photos: FakeFileStore
 ) -> None:
