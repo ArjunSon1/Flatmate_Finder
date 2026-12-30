@@ -123,6 +123,16 @@ def test_own_room_page_offers_editing_instead_of_contact(
     assert "% match" not in page.text
 
 
+def test_dashboard_button_is_there_with_and_without_a_login(
+    visitor: Visitor, session: Session
+) -> None:
+    button = '<a class="button outline" href="/">Dashboard</a>'
+    assert button in visitor.open("/").text
+    add_member(session, "seeker@example.com")
+    visitor.log_in("seeker@example.com")
+    assert button in visitor.open("/home").text
+
+
 @pytest.mark.parametrize(
     ("flat_wants", "seeker_gender", "is_shown"),
     [
