@@ -57,14 +57,12 @@ def _add_resident(session: Session, listing: Listing, gender: Gender) -> None:
     session.commit()
 
 
-@pytest.mark.parametrize(
-    ("rent", "is_shown"), [(4999, False), (5000, True), (15000, True), (15001, False)]
-)
-def test_first_search_uses_the_budget_from_the_profile(
-    visitor: Visitor, session: Session, seeker: User, lister: User, rent: int, is_shown: bool
+def test_member_sees_every_room_whatever_their_budget_and_city(
+    visitor: Visitor, session: Session, seeker: User, lister: User
 ) -> None:
-    add_listing(session, lister, rent=rent)
-    assert (_titles(visitor) == ["Sunny room"]) == is_shown
+    add_listing(session, lister, rent=90000)
+    _change_seeker(session, city_id=_filters(session, "Delhi")["city_id"])
+    assert _titles(visitor) == ["Sunny room"]
 
 
 def test_rooms_in_another_city_are_hidden(
@@ -102,9 +100,27 @@ def test_rooms_of_a_deactivated_lister_are_hidden(
     assert visitor.open(f"/rooms/{listing.id}").status_code == 404
 
 
-def test_own_rooms_are_hidden(visitor: Visitor, session: Session, seeker: User) -> None:
-    add_listing(session, seeker)
-    assert _titles(visitor) == []
+def test_member_sees_their_own_room_first_and_marked(
+    visitor: Visitor, session: Session, seeker: User, lister: User
+) -> None:
+    add_listing(session, lister, title="Theirs")
+    own = add_listing(session, seeker, title="Mine", listed_at=utc_now() - timedelta(days=1))
+    assert _titles(visitor) == ["Mine", "Theirs"]
+    page = visitor.open("/").text
+    assert "Your listing" in page
+    assert f"/my-listings/{own.id}/edit" in page
+    assert f"/rooms/{own.id}#contact" not in page
+
+
+def test_own_room_page_offers_editing_instead_of_contact(
+    visitor: Visitor, session: Session, seeker: User
+) -> None:
+    own = add_listing(session, seeker)
+    page = visitor.open(f"/rooms/{own.id}")
+    assert page.status_code == 200
+    assert f"/my-listings/{own.id}/edit" in page.text
+    assert "Send interest" not in page.text
+    assert "% match" not in page.text
 
 
 @pytest.mark.parametrize(

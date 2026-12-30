@@ -46,7 +46,7 @@ def has_visible_room(session: Session, seeker: Member, lister_id: int) -> bool:
 def _visible_rooms(
     seeker: Member | None,
 ) -> Select[Listing, Profile, LifestylePreferences]:
-    """Every page that shows someone else's room starts from here."""
+    """Every page that shows a room to someone starts from here."""
     query = (
         select(Listing, Profile, LifestylePreferences)
         .join(User, User.id == Listing.lister_id)
@@ -60,15 +60,20 @@ def _visible_rooms(
             joinedload(Listing.lister),
         )
     )
-    return query if seeker is None else query.where(*_deal_breakers(seeker))
+    return query if seeker is None else query.where(_deal_breakers(seeker))
 
 
-def _deal_breakers(seeker: Member) -> Sequence[ColumnElement[bool]]:
-    """A guest has told us nothing about themselves, so these apply to members only."""
-    return (
-        Listing.lister_id != seeker.user.id,
-        _flat_accepts(seeker),
-        _suits_preferred_gender(seeker.lifestyle.preferred_gender),
+def _deal_breakers(seeker: Member) -> ColumnElement[bool]:
+    """A guest has told us nothing about themselves, so these apply to members only.
+
+    Members always see their own rooms.
+    """
+    return or_(
+        Listing.lister_id == seeker.user.id,
+        and_(
+            _flat_accepts(seeker),
+            _suits_preferred_gender(seeker.lifestyle.preferred_gender),
+        ),
     )
 
 

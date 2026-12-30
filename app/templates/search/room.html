@@ -2,10 +2,11 @@
 {% from "forms.html" import csrf_field, id_badge, textarea_field %}
 {% set listing = scored.listing %}
 {% set lister = scored.room.lister_profile %}
+{% set is_own = current_user and listing.lister_id == current_user.id %}
 {% block title %}{{ listing.title }} · Flatmate Finder{% endblock %}
 {% block content %}
 <h1>{{ listing.title }}</h1>
-<p>{{ listing.locality.name }}, {{ listing.locality.city.name }} {% if is_member %}<span class="badge">{{ scored.match.percent }}% match</span>{% endif %}</p>
+<p>{{ listing.locality.name }}, {{ listing.locality.city.name }} {% if is_own %}<span class="badge">Your listing</span>{% elif scored.match %}<span class="badge">{{ scored.match.percent }}% match</span>{% endif %}</p>
 <ul class="photo-grid room-photos">
   {% for photo in listing.photos %}<li><a href="{{ photo.photo_key|image_url }}"><img src="{{ photo.photo_key|image_url }}" alt="Photo {{ loop.index }} of the flat"></a></li>{% endfor %}
 </ul>
@@ -27,8 +28,11 @@
     <p class="keep-lines">{{ listing.house_rules }}</p>
   </section>
   <section class="card" id="contact">
-    <h2>Interested?</h2>
-    {% if current_user and current_user.is_admin %}
+    <h2>{{ "Your listing" if is_own else "Interested?" }}</h2>
+    {% if is_own %}
+    <p>This is how others see your room.</p>
+    <p class="actions"><a class="button" href="/my-listings/{{ listing.id }}/edit">Edit listing</a> <a href="/my-listings">My listings</a></p>
+    {% elif current_user and current_user.is_admin %}
     <p>Admin accounts cannot contact listers.</p>
     {% elif not current_user %}
     <p>Log in to contact the lister and to see who lives here.</p>
@@ -46,12 +50,14 @@
     {% endif %}
   </section>
   {% if is_member %}
+  {% if scored.match %}
   <section class="card">
     <h2>Why {{ scored.match.percent }}%?</h2>
     <ul>
       {% for result in scored.match.results %}<li>{{ result.explanation }} ({{ result.points }} of {{ result.weight }})</li>{% endfor %}
     </ul>
   </section>
+  {% endif %}
   <section class="card">
     <h2>Who lives here ({{ listing.residents|length + 1 }})</h2>
     <ul class="people">

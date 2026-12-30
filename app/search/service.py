@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -14,12 +13,14 @@ from app.search.forms import SearchForm, Sort
 from app.search.repository import Room
 
 PAGE_SIZE = 20
+# Above any match percentage.
+UNSCORED_RANK = 101
 
 
 @dataclass(frozen=True)
 class ScoredRoom:
     room: Room
-    # None for a guest, who has no answers to compare with.
+    # None for a guest, who has no answers to compare with, and for a member's own room.
     match: Match | None
 
     @property
@@ -53,10 +54,13 @@ def _score(session: Session, seeker: Member | None, rooms: list[Room]) -> list[S
     if seeker is None:
         return [ScoredRoom(room, None) for room in rooms]
     weights = load_weights(session)
-    return [
-        ScoredRoom(room, calculate_match(seeker.lifestyle, room.lister_lifestyle, weights))
-        for room in rooms
-    ]
+
+    def match_for(room: Room) -> Match | None:
+        if room.listing.lister_id == seeker.user.id:
+            return None
+        return calculate_match(seeker.lifestyle, room.lister_lifestyle, weights)
+
+    return [ScoredRoom(room, match_for(room)) for room in rooms]
 
 
 def _sort(rooms: list[ScoredRoom], sort: Sort) -> list[ScoredRoom]:
@@ -72,8 +76,11 @@ def _sort(rooms: list[ScoredRoom], sort: Sort) -> list[ScoredRoom]:
 
 
 def _match_percent(scored: ScoredRoom) -> int:
-    """All zero for a guest, so their best matches are simply the newest rooms."""
-    return scored.match.percent if scored.match else 0
+    """A room without a score is the member's own and comes first.
+
+    For a guest that is every room, so their best matches are simply the newest ones.
+    """
+    return scored.match.percent if scored.match else UNSCORED_RANK
 
 
 def _listed_at(scored: ScoredRoom) -> datetime:
@@ -85,17 +92,3 @@ def get_room(session: Session, seeker: Member | None, listing_id: int) -> Scored
     if room is None:
         raise NotFound
     return _score(session, seeker, [room])[0]
-
-
-def default_filters(seeker: Member | None) -> dict[str, Any]:
-    """A member's first search uses the room they described. A guest sees every room."""
-    if seeker is None:
-        return {"locality_ids": [], "amenities": []}
-    wishes = seeker.lifestyle
-    return {
-        "city_id": wishes.city_id,
-        "budget_min": wishes.budget_min,
-        "budget_max": wishes.budget_max,
-        "locality_ids": [locality.id for locality in wishes.localities],
-        "amenities": [],
-    }

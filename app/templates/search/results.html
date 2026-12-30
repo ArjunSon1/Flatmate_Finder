@@ -57,6 +57,7 @@
 <ul class="room-grid">
   {% for scored in results.rooms %}
   {% set listing = scored.listing %}
+  {% set is_own = current_user and listing.lister_id == current_user.id %}
   <li class="room-card">
     <div class="slider" data-slider>
       <ul class="slides">
@@ -69,14 +70,16 @@
       <button type="button" class="slide-arrow next" data-step="1" aria-label="Next photo" hidden>&#8250;</button>
     </div>
     <a href="/rooms/{{ listing.id }}">
-      {% if scored.match %}<span class="badge match">{{ scored.match.percent }}% match</span>{% endif %}
+      {% if is_own %}<span class="badge match">Your listing</span>{% elif scored.match %}<span class="badge match">{{ scored.match.percent }}% match</span>{% endif %}
       <h2>{{ listing.title }}</h2>
     </a>
     <p><strong>{{ listing.rent|rupees }}</strong> a month</p>
     <p>{{ listing.locality.name }}, {{ listing.locality.city.name }}</p>
     <p>{{ listing.room_type|label }} room, {{ listing.flat_type|label }}</p>
     <p class="hint">{{ "ID verified" if listing.lister.is_id_verified else "ID not verified" }}</p>
-    {% if not current_user %}
+    {% if is_own %}
+    <p class="contact"><a class="button outline" href="/my-listings/{{ listing.id }}/edit">Edit listing</a></p>
+    {% elif not current_user %}
     <p class="contact"><a class="button" href="/login?next=/rooms/{{ listing.id }}">Contact</a></p>
     {% elif not current_user.is_admin %}
     <p class="contact"><a class="button" href="/rooms/{{ listing.id }}#contact">Contact</a></p>

@@ -8,9 +8,9 @@ from app.core.forms import FormError, validate_form
 from app.core.templating import redirect_to, templates
 from app.listings import models as listing_options
 from app.locations.repository import list_active_cities
-from app.profiles.dependencies import Member, OptionalMember
+from app.profiles.dependencies import OptionalMember
 from app.search.forms import SearchForm, Sort
-from app.search.service import ResultPage, default_filters, search_rooms
+from app.search.service import ResultPage, search_rooms
 
 router = APIRouter(default_response_class=HTMLResponse)
 
@@ -18,7 +18,7 @@ router = APIRouter(default_response_class=HTMLResponse)
 @router.get("/")
 def show_search(request: Request, session: DbSession, member: OptionalMember) -> Response:
     """The first page for everyone, with or without a login."""
-    fields = _read_filters(request, member)
+    fields = _read_filters(request)
     results: ResultPage | None = None
     messages: dict[str, str] = {}
     try:
@@ -47,10 +47,8 @@ def redirect_old_search(request: Request) -> Response:
     return redirect_to(f"/?{query}" if query else "/")
 
 
-def _read_filters(request: Request, member: Member | None) -> dict[str, Any]:
-    """The search form always sends a city, so without one nobody has searched yet."""
+def _read_filters(request: Request) -> dict[str, Any]:
+    """Nothing is filled in for anyone, so logging in does not hide any rooms by itself."""
     query = request.query_params
-    if "city_id" not in query:
-        return {**default_filters(member), "page": query.get("page", "")}
     lists = {name: query.getlist(name) for name in ("locality_ids", "amenities")}
     return {**query, **lists}
